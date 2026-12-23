@@ -29,8 +29,8 @@ export function HistoryScreen({ sessions, open, remove }) {
           Nothing here yet.
         </Display>
         <Body style={{ marginTop: 10 }}>
-          Finish one TEA time together and it'll be kept here — what each of you thought, felt, and
-          promised. Private solo prep notes live separately on Today.
+          Finish one TEA time together and it'll be kept here — the Thoughts, Emotions, and
+          Actions each of you shared. Private solo prep notes live separately on Today.
         </Body>
       </View>
     );
@@ -211,7 +211,7 @@ export function DetailScreen({
           ["E", feelings.join("  ·  ")],
           [
             "A",
-            [t?.ask && `Asked: ${t.ask}`, t?.offer && `Offered: ${t.offer}`]
+            [t?.ask && `Action: ${t.ask}`, t?.offer && `Offered: ${t.offer}`]
               .filter(Boolean)
               .join("\n"),
           ],
@@ -464,7 +464,7 @@ export function PatternsScreen({ sessions, pairNames }) {
           Two conversations and this fills in.
         </Display>
         <Body style={{ marginTop: 10 }}>
-          What you'll see: the feelings that keep coming back, and how often promises actually get
+          What you'll see: the emotions that keep coming back, and how often promises actually get
           kept.
         </Body>
       </View>

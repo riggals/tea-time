@@ -145,36 +145,37 @@ export const totalTopicCount = () =>
 
 export const TOPICS = TOPIC_GROUPS;
 
-// All colors tuned to clear 4.5:1 against surface (#FAFBF8), porcelain (#EDF1EC), and white.
+// Emotion families (E in Thoughts, Emotions, Actions).
+// All colors tuned to clear 4.5:1 against surface (#FFFDF8), porcelain (#FBF6EA), seafoam (#F1F8F5), and white.
 export const FEELINGS = [
   {
     group: "Tender",
-    color: "#6F5E88",
+    color: "#6F5A8C",
     words: ["hurt", "vulnerable", "lonely", "sad", "disappointed", "ashamed", "tired"],
   },
   {
     group: "Afraid",
-    color: "#466E7C",
+    color: "#3F7284",
     words: ["anxious", "insecure", "overwhelmed", "worried", "unsafe", "bracing"],
   },
   {
     group: "Angry",
-    color: "#875365",
+    color: "#B23A5B",
     words: ["frustrated", "irritated", "resentful", "defensive", "dismissed", "furious"],
   },
   {
     group: "Longing",
-    color: "#85602B",
+    color: "#8A5A1E",
     words: ["unseen", "missing you", "hungry for time", "restless", "nostalgic", "left out"],
   },
   {
     group: "Warm",
-    color: "#506D4D",
+    color: "#2B7A4B",
     words: ["grateful", "close", "safe", "appreciated", "proud", "playful", "hopeful"],
   },
   {
     group: "Settled",
-    color: "#476986",
+    color: "#1D6A8A",
     words: ["calm", "curious", "relieved", "content", "accepted", "steady"],
   },
 ];
@@ -185,8 +186,8 @@ export const SCAFFOLDS = {
     "What I noticed was… and what I made it mean was…",
     "I keep coming back to…",
   ],
-  A: ["One thing I'm asking for this week is…", "One thing I'll do differently is…"],
+  A: ["One action I'll take this week is…", "One thing I'll do differently is…"],
 };
 
 export const colorForFeeling = (w) =>
-  (FEELINGS.find((g) => g.words.includes(w)) || { color: "#55635B" }).color;
+  (FEELINGS.find((g) => g.words.includes(w)) || { color: "#55645C" }).color;

@@ -218,7 +218,7 @@ export default function Home({
         <TeaRow
           letter="A"
           question="What Actions do you want to take?"
-          line="One thing you're asking for. One thing you'll do."
+          line="One action for each other. One action you'll take yourself."
           last
         />
       </View>

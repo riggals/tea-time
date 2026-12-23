@@ -109,7 +109,7 @@ Apple requires at least one set. The current requirement is **6.7" display** (12
 Shoot these five screens, in this order:
 1. Home — "One of you speaks. The other listens."
 2. The Thoughts screen with the T·E·A rail visible
-3. The feelings picker with several selected
+3. The emotions picker with several selected
 4. **The dark mirroring screen** — this is the one that sells the app
 5. Patterns, showing the promises-kept percentage
 

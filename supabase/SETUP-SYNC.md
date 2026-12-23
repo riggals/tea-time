@@ -7,7 +7,7 @@ TEA Time works completely **offline and local-only** by default. You only need t
 ## What the server can and cannot see
 
 **Encrypted on your phone before upload (XChaCha20-Poly1305 AEAD):**
-- Conversation topics, thoughts, emotions/feelings, asks, offers, reflections, "on your side" notes, appreciations
+- Conversation topics, thoughts, emotions, actions, offers, reflections, "on your side" notes, appreciations
 - Every promise's **text**
 - Relationship display names, kind, and cup choices
 

@@ -10,7 +10,7 @@ TEA Time works **offline and local-only** by default — no account, no analytic
 ## What is stored locally on your device
 
 - Relationship names, type (partner, family, friend, co-parent), and cup choices
-- Conversation topics, Thoughts, Emotions/feelings, Actions (asks & offers)
+- Conversation topics, Thoughts, Emotions, Actions (requests & offers)
 - Listener reflections ("Heard back as" and "On your side")
 - Promises, appreciations, and kept/open status
 - Conversation date and duration

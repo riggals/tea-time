@@ -170,7 +170,7 @@ The app and the deck reinforce each other: the deck is the invitation, the app i
 
 **The anniversary echo.** A year in, show a couple what they said twelve months ago on the same topic. Nobody else can do this, because nobody else captured the thought, the feeling and the promise in a structured way.
 
-**Year in review.** How many times you TEA'd, the feelings that showed up most, promises kept. Private by default, with an abstracted version that's shareable — "34 TEA times this year" says nothing intimate and says everything.
+**Year in review.** How many times you TEA'd, the emotions that showed up most, promises kept. Private by default, with an abstracted version that's shareable — "34 TEA times this year" says nothing intimate and says everything.
 
 These do two jobs at once: they're the emotional reason to stay, and they're the reason someone shows a friend.
 

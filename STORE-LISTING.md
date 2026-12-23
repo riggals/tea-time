@@ -61,7 +61,7 @@ CLOSE THE LOOP
 Every session ends with one promise each and one appreciation. Promises become a checklist on your home screen, so a conversation turns into a change.
 
 SEE THE PATTERN
-Over time, TEA Time shows you the feelings that keep coming back and how often promises actually get kept. If that number stays low, your promises are too big.
+Over time, TEA Time shows you the emotions that keep coming back and how often promises actually get kept. If that number stays low, your promises are too big.
 
 FORTY-SIX PROMPTS ACROSS FOUR RELATIONSHIP TYPES
 Tailored prompts for Partner (26), Family (27), Friend (23), and Co-parent (23) — with starter openers first. Or write your own.
@@ -108,7 +108,7 @@ Avoid Medical — it invites stricter review and this app makes no clinical clai
 ```
 TEA Time is a structured conversation protocol for couples. Two people use one device, passing it back and forth.
 
-To test: tap "Start a TEA time" on the home screen, choose any topic, and tap through. Enter any text when prompted. The flow is: Thoughts, then Emotions (tap any feeling chips), then Actions, then a dark "mirroring" screen for the listener, then the same for the second partner, then a closing screen that saves the session.
+To test: tap "Start a TEA time" on the home screen, choose any topic, and tap through. Enter any text when prompted. The flow is: Thoughts, then Emotions (tap any emotion chips), then Actions, then a dark "mirroring" screen for the listener, then the same for the second partner, then a closing screen that saves the session.
 
 There is no account, no login, and no network connection required. All data is stored locally via AsyncStorage. The app makes no network requests.
 

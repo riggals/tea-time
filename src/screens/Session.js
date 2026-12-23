@@ -368,7 +368,7 @@ export default function Session({
           Say it back before you say anything of your own.
         </Display>
         <Body color={C.onDarkMuted} style={{ marginTop: 12, marginBottom: 22 }}>
-          {`No rebuttal, no clarifying your side, no "but". Just what you heard ${speaker} say — the thought, the feeling, the ask.`}
+          {`No rebuttal, no clarifying your side, no "but". Just what you heard ${speaker} say — the thought, the emotion, the action.`}
         </Body>
 
         <Field
@@ -513,7 +513,7 @@ export default function Session({
                   Requests beat complaints. Make it small enough to happen this week and specific
                   enough to notice.
                 </Body>
-                <Eyebrow color={C.A}>What I'm asking of you</Eyebrow>
+                <Eyebrow color={C.A}>An action I'm asking of you</Eyebrow>
                 <View style={{ height: 8 }} />
                 <Field
                   value={currentTurn.ask}

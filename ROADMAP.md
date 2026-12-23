@@ -20,7 +20,7 @@ It also converts your history from storage into an asset. Data that pays off is 
 ---
 
 ### A2. Milestone reports — 1 month, 6 months, 1 year
-**What:** A generated recap at each mark. How many times you TEA'd, the feelings that came up most for each of you, promises kept, topics that recurred, and the one line each of you wrote that the app thinks mattered most. Private by default, with an abstracted version that's shareable.
+**What:** A generated recap at each mark. How many times you TEA'd, the emotions that came up most for each of you, promises kept, topics that recurred, and the one line each of you wrote that the app thinks mattered most. Private by default, with an abstracted version that's shareable.
 
 **Why it works:** Three jobs at once. It's an emotional payoff that makes a year of use feel like it produced something. It's the natural moment to prompt a Revisit. And the abstracted share card — "34 TEA times this year" — says nothing intimate while saying everything, which is exactly the Spotify Wrapped trick.
 
@@ -42,11 +42,11 @@ It also converts your history from storage into an asset. Data that pays off is 
 ---
 
 ### A4. Warm-to-hard mirror
-**What:** In Patterns, show the balance of warm feelings versus difficult ones over time. Presented as a mirror, not a score.
+**What:** In Patterns, show the balance of warm emotions versus difficult ones over time. Presented as a mirror, not a score.
 
 **Why it works:** Couples who only open the app when something is wrong will see that pattern themselves — and self-noticing changes behavior in a way that being told never does.
 
-**Watch out:** The instant this looks like a health score, it becomes a weapon in an argument. Language must stay descriptive: "you've named more warm feelings lately," never "your ratio is unhealthy."
+**Watch out:** The instant this looks like a health score, it becomes a weapon in an argument. Language must stay descriptive: "you've named more warm emotions lately," never "your ratio is unhealthy."
 
 **Effort:** 1 day.
 

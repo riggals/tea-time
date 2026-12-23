@@ -34,12 +34,12 @@ App.js                     shell, bottom nav, persistence, recovery, app lock, s
 src/theme.js               WCAG AA-verified palette, fonts, T/E/A tokens
 src/ids.js                 CSPRNG UUID v4 & random bytes (no Math.random)
 src/domain.js              pure logic: solo isolation, dynamic names, timer, backup validation/merge
-src/content.js             46 topic prompts (4 relationship kinds, starter tier), feelings, scaffolds
+src/content.js             46 topic prompts (4 relationship kinds, starter tier), emotion families, scaffolds
 src/storage.js             AsyncStorage w/ corruption backup, draft autosave, outbox, prefs
 src/recap.js               session & all open promises -> shareable plain text
 src/relationships.js       partner, family, friend, coparent
 src/cups.js                glaze catalog + unlock logic
-src/ui.js                  accessible buttons (>=44pt), fields, T/E/A rail, feeling picker
+src/ui.js                  accessible buttons (>=44pt), fields, T/E/A rail, emotion picker
 src/sync/                  Option C E2EE sync (XChaCha20-Poly1305 + PBKDF2-SHA256 + Supabase adapter)
 src/screens/Home.js        Today: draft resume, ALL open/kept promises (w/ undo), private solo prep, cups
 src/screens/Session.js     guided T->E->A->Mirror->Close flow w/ full-session timer & autosave

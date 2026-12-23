@@ -32,8 +32,8 @@ export function recapText(s, pairNames) {
     L.push("— " + who.toUpperCase() + " —");
     if (t?.thoughts?.trim()) L.push("Thoughts: " + t.thoughts.trim());
     const feelings = Array.isArray(t?.feelings) ? t.feelings : [];
-    if (feelings.length) L.push("Felt: " + feelings.join(", "));
-    if (t?.ask?.trim()) L.push("Asked for: " + t.ask.trim());
+    if (feelings.length) L.push("Emotions: " + feelings.join(", "));
+    if (t?.ask?.trim()) L.push("Action: " + t.ask.trim());
     if (t?.offer?.trim()) L.push("Offered: " + t.offer.trim());
     if (t?.mirror?.trim()) L.push("Heard back as: " + t.mirror.trim());
     if (t?.withYou?.trim()) L.push("On your side: " + t.withYou.trim());

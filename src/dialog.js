@@ -126,7 +126,7 @@ export function DialogProvider({ children }) {
           aria-modal={Platform.OS === "web" ? true : undefined}
           style={{
             flex: 1,
-            backgroundColor: "rgba(33, 52, 49, 0.48)",
+            backgroundColor: "rgba(20, 66, 64, 0.46)",
             justifyContent: "center",
             alignItems: "center",
             padding: 22,

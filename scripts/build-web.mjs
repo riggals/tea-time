@@ -77,7 +77,7 @@ if (/<meta\s+name="viewport"[^>]*>/i.test(html)) {
 html = html.replace(/<link\s+rel="(?:manifest|apple-touch-icon)"[^>]*>\s*/gi, "");
 
 const pwaHead = [
-  '  <meta name="theme-color" content="#EDF1EC" />',
+  '  <meta name="theme-color" content="#FBF6EA" />',
   '  <meta name="apple-mobile-web-app-capable" content="yes" />',
   '  <meta name="mobile-web-app-capable" content="yes" />',
   '  <meta name="apple-mobile-web-app-status-bar-style" content="default" />',
@@ -85,7 +85,7 @@ const pwaHead = [
   '  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />',
   '  <link rel="manifest" href="./manifest.webmanifest" />',
   '  <style id="tea-time-pwa-css">',
-  '    html, body, #root { height: 100%; margin: 0; padding: 0; background-color: #EDF1EC; overflow: hidden; }',
+  '    html, body, #root { height: 100%; margin: 0; padding: 0; background-color: #FBF6EA; overflow: hidden; }',
   '    body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }',
   '    input, textarea, select { font-size: max(16px, 1em) !important; }',
   '  </style>',
