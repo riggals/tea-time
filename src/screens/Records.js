@@ -51,8 +51,17 @@ export function HistoryScreen({ sessions, open, remove }) {
         const vows = (Array.isArray(s.vows) ? s.vows : []).filter((v) => v && !isDeleted(v));
         const kept = vows.filter((v) => v.done).length;
         return (
-          <View key={s.id}>
-            <Divider />
+          <View
+            key={s.id}
+            style={{
+              backgroundColor: C.surface,
+              borderWidth: 1,
+              borderColor: C.line,
+              borderRadius: 14,
+              marginBottom: 10,
+              paddingHorizontal: 14,
+            }}
+          >
             <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 12 }}>
               <Text
                 style={{ fontFamily: MONO, fontSize: 11, color: C.soft, width: 58, paddingTop: 2 }}
@@ -75,7 +84,7 @@ export function HistoryScreen({ sessions, open, remove }) {
                     fontSize: 17.5,
                     fontWeight: "600",
                     letterSpacing: -0.4,
-                    color: C.steep,
+                    color: C.ink,
                   }}
                 >
                   {s.topic}
@@ -129,8 +138,10 @@ export function DetailScreen({
         <View
           style={{
             marginTop: 20,
-            backgroundColor: C.steep,
-            borderRadius: 2,
+            backgroundColor: C.honey,
+            borderWidth: 1,
+            borderColor: C.line,
+            borderRadius: 18,
             padding: 22,
             alignItems: "center",
           }}
@@ -141,20 +152,20 @@ export function DetailScreen({
               style={{ width: 108, height: 84, resizeMode: "contain", marginBottom: 14 }}
             />
           ) : null}
-          <Eyebrow color={C.onDarkMuted}>
+          <Eyebrow color={C.ink}>
             {cupMoment.count === 1 ? "First cup finished" : `Cup number ${cupMoment.count}`}
           </Eyebrow>
-          <Display size={23} color={C.onDark} style={{ marginTop: 10, textAlign: "center" }}>
+          <Display size={23} color={C.ink} style={{ marginTop: 10, textAlign: "center" }}>
             That's a full cup of tea between you.
           </Display>
-          <Body size={15.5} color={C.onDarkMuted} style={{ marginTop: 10, textAlign: "center" }}>
+          <Body size={15.5} color={C.soft} style={{ marginTop: 10, textAlign: "center" }}>
             {cupMoment.glaze
               ? `Three conversations, start to finish. ${cupMoment.glaze.name} is open on the shelf if you want it.`
               : "Three conversations, start to finish. You've opened every glaze on the shelf."}
           </Body>
           {onSeeShelf ? (
             <View style={{ marginTop: 18 }}>
-              <Btn tone="light" onPress={onSeeShelf}>
+              <Btn onPress={onSeeShelf}>
                 See the shelf
               </Btn>
             </View>
@@ -207,7 +218,7 @@ export function DetailScreen({
                 fontFamily: MONO,
                 fontSize: 12,
                 letterSpacing: 1.6,
-                color: C.steep,
+                color: C.ink,
                 paddingBottom: 8,
                 borderBottomWidth: 1,
                 borderBottomColor: C.line,
@@ -227,7 +238,7 @@ export function DetailScreen({
                       backgroundColor: PHASE[k].color,
                       alignItems: "center",
                       justifyContent: "center",
-                      borderRadius: 2,
+                      borderRadius: 7,
                       marginRight: 14,
                     }}
                   >
@@ -235,7 +246,7 @@ export function DetailScreen({
                       {k}
                     </Text>
                   </View>
-                  <Body color={C.steep} style={{ flex: 1 }}>
+                  <Body color={C.ink} style={{ flex: 1 }}>
                     {body}
                   </Body>
                 </View>
@@ -243,17 +254,26 @@ export function DetailScreen({
             )}
 
             {t?.mirror ? (
-              <View style={{ backgroundColor: C.steep, padding: 16, marginTop: 8, borderRadius: 2 }}>
-                <Eyebrow color={C.onDarkMuted}>Heard back as</Eyebrow>
-                <Body color={C.onDark} size={15.5} style={{ marginTop: 8 }}>
+              <View
+                style={{
+                  backgroundColor: C.seafoam,
+                  borderWidth: 1,
+                  borderColor: "rgba(11, 120, 116, 0.16)",
+                  padding: 16,
+                  marginTop: 8,
+                  borderRadius: 12,
+                }}
+              >
+                <Eyebrow color={C.ink}>Heard back as</Eyebrow>
+                <Body color={C.ink} size={15.5} style={{ marginTop: 8 }}>
                   {t.mirror}
                 </Body>
                 {t.withYou ? (
                   <>
-                    <Eyebrow color={C.onDarkMuted} style={{ marginTop: 16 }}>
+                    <Eyebrow color={C.ink} style={{ marginTop: 16 }}>
                       On your side
                     </Eyebrow>
-                    <Body color={C.onDarkMuted} size={15.5} style={{ marginTop: 8 }}>
+                    <Body color={C.soft} size={15.5} style={{ marginTop: 8 }}>
                       {t.withYou}
                     </Body>
                   </>
@@ -274,7 +294,7 @@ export function DetailScreen({
           }}
         >
           <Eyebrow color={C.T}>If they only hear one thing</Eyebrow>
-          <Body color={C.steep} style={{ marginTop: 6 }}>
+          <Body color={C.ink} style={{ marginTop: 6 }}>
             {s.headline}
           </Body>
         </View>
@@ -303,7 +323,7 @@ export function DetailScreen({
                     borderColor: C.line,
                     borderLeftWidth: 3,
                     borderLeftColor: C.A,
-                    borderRadius: 2,
+                    borderRadius: 12,
                     marginBottom: 8,
                   }}
                 >
@@ -314,7 +334,7 @@ export function DetailScreen({
                       borderWidth: 1.5,
                       borderColor: C.A,
                       backgroundColor: v.done ? C.A : "transparent",
-                      borderRadius: 2,
+                      borderRadius: 6,
                       marginRight: 12,
                       marginTop: 1,
                       alignItems: "center",
@@ -331,7 +351,7 @@ export function DetailScreen({
                       fontFamily: SANS,
                       fontSize: 15,
                       lineHeight: 21,
-                      color: v.done ? C.soft : C.steep,
+                      color: v.done ? C.soft : C.ink,
                     }}
                   >
                     <Text style={{ fontFamily: MONO, fontSize: 11, color: C.A }}>
@@ -374,7 +394,7 @@ export function DetailScreen({
             [resolveName("b", pairNames, s.names), s.close?.thanksB, "b"],
           ].map(([n, txt, side]) =>
             txt ? (
-              <Body key={side} color={C.steep} style={{ marginTop: 12 }}>
+              <Body key={side} color={C.ink} style={{ marginTop: 12 }}>
                 <Text style={{ fontFamily: MONO, fontSize: 11, color: C.soft }}>
                   {n.toUpperCase()} —{" "}
                 </Text>
@@ -481,13 +501,13 @@ export function PatternsScreen({ sessions, pairNames }) {
                 textAlign: "right",
                 fontFamily: SANS,
                 fontSize: 14.5,
-                color: C.steep,
+                color: C.ink,
                 marginRight: 12,
               }}
             >
               {w}
             </Text>
-            <View style={{ flex: 1, height: 16, backgroundColor: "rgba(0,0,0,0.06)" }}>
+            <View style={{ flex: 1, height: 16, borderRadius: 8, overflow: "hidden", backgroundColor: "rgba(11, 117, 113, 0.08)" }}>
               <View
                 style={{
                   width: `${(n / max) * 100}%`,
@@ -530,14 +550,14 @@ export function PatternsScreen({ sessions, pairNames }) {
                 borderColor: C.line,
                 borderLeftWidth: 3,
                 borderLeftColor: C.E,
-                borderRadius: 2,
+                borderRadius: 12,
                 marginBottom: 8,
               }}
             >
               <Text style={{ fontFamily: MONO, fontSize: 10.5, color: C.E, letterSpacing: 1 }}>
                 {`RAISED ${r.n} TIMES`}
               </Text>
-              <Body color={C.steep} size={15.5} style={{ marginTop: 5 }}>
+              <Body color={C.ink} size={15.5} style={{ marginTop: 5 }}>
                 {r.topic}
               </Body>
             </View>
@@ -553,14 +573,14 @@ export function PatternsScreen({ sessions, pairNames }) {
                 borderColor: C.line,
                 borderLeftWidth: 3,
                 borderLeftColor: C.A,
-                borderRadius: 2,
+                borderRadius: 12,
                 marginBottom: 8,
               }}
             >
               <Text style={{ fontFamily: MONO, fontSize: 10.5, color: C.A, letterSpacing: 1 }}>
                 STILL OPEN
               </Text>
-              <Body color={C.steep} size={15.5} style={{ marginTop: 5 }}>
+              <Body color={C.ink} size={15.5} style={{ marginTop: 5 }}>
                 {`${v.displayWho} — ${v.text}`}
               </Body>
             </View>

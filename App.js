@@ -373,7 +373,7 @@ function AppInner() {
             justifyContent: "center",
           }}
         >
-          <ActivityIndicator color={C.steep} />
+          <ActivityIndicator color={C.ink} />
         </View>
       </SafeAreaProvider>
     );
@@ -628,8 +628,9 @@ function AppInner() {
             accessibilityLabel="TEA Time home"
             style={{ minHeight: 44, justifyContent: "center" }}
           >
-            <Text style={{ fontFamily: MONO, fontSize: 11, letterSpacing: 3.2, color: C.soft }}>
-              T · E · A
+            <Text style={{ fontFamily: MONO, fontSize: 11, letterSpacing: 3.2, color: C.ink }}>
+              <Text style={{ color: C.T }}>T</Text> · <Text style={{ color: C.E }}>E</Text> ·{" "}
+              <Text style={{ color: C.A }}>A</Text>
             </Text>
             <Text
               style={{
@@ -637,13 +638,14 @@ function AppInner() {
                 fontSize: 20,
                 fontWeight: "700",
                 letterSpacing: -0.8,
-                color: C.steep,
+                color: C.ink,
                 marginTop: 1,
               }}
             >
               tea time
             </Text>
           </Pressable>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
           {syncLink && !inSession && (
             <Pressable
               onPress={() => go("people")}
@@ -670,6 +672,19 @@ function AppInner() {
               </Text>
             </Pressable>
           )}
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{ flexDirection: "row", alignItems: "center", marginLeft: 10 }}
+            >
+              {[C.T, C.E, C.A].map((c) => (
+                <View
+                  key={c}
+                  style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c, marginLeft: 5 }}
+                />
+              ))}
+            </View>
+          </View>
         </View>
 
         {/* ---- Save error warning banner (never swallowed!) ---- */}
@@ -686,7 +701,7 @@ function AppInner() {
               paddingVertical: 10,
             }}
           >
-            <Text style={{ flex: 1, fontFamily: SANS, fontSize: 13.5, color: C.steep, marginRight: 8 }}>
+            <Text style={{ flex: 1, fontFamily: SANS, fontSize: 13.5, color: C.ink, marginRight: 8 }}>
               Save failed: {saveError}
             </Text>
             <Btn small tone="quiet" onPress={() => persist({})}>
@@ -938,6 +953,8 @@ function AppInner() {
               borderTopWidth: 1,
               borderTopColor: C.line,
               backgroundColor: C.surface,
+              paddingHorizontal: 6,
+              paddingVertical: 6,
             }}
           >
             {TABS.map(([k, label]) => {
@@ -954,23 +971,35 @@ function AppInner() {
                   onPress={() => go(k)}
                   style={{
                     flex: 1,
-                    minHeight: 54,
+                    minHeight: 52,
                     alignItems: "center",
                     justifyContent: "center",
-                    backgroundColor: on ? C.steep : "transparent",
+                    paddingHorizontal: 3,
                   }}
                 >
+                  <View
+                    style={{
+                      alignSelf: "stretch",
+                      maxWidth: 150,
+                      minHeight: 44,
+                      borderRadius: 999,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: on ? C.seafoam : "transparent",
+                    }}
+                  >
                   <Text
                     style={{
                       fontFamily: MONO,
                       fontSize: 11,
                       fontWeight: on ? "700" : "400",
                       letterSpacing: 0.9,
-                      color: on ? "#fff" : C.soft,
+                      color: on ? C.ink : C.soft,
                     }}
                   >
                     {label.toUpperCase()}
                   </Text>
+                  </View>
                 </Pressable>
               );
             })}

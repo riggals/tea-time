@@ -146,7 +146,8 @@ export const totalTopicCount = () =>
 export const TOPICS = TOPIC_GROUPS;
 
 // Emotion families (E in Thoughts, Emotions, Actions).
-// All colors tuned to clear 4.5:1 against surface (#FFFDF8), porcelain (#FBF6EA), seafoam (#F1F8F5), and white.
+// Harmonized with the Sunlit Morning palette; all clear 4.5:1 on white (#FFFFFF),
+// porcelain (#FFF8E8), honey (#FFF0C2), seafoam (#E3F5F2) and the T / E / A tints.
 export const FEELINGS = [
   {
     group: "Tender",
@@ -160,22 +161,22 @@ export const FEELINGS = [
   },
   {
     group: "Angry",
-    color: "#B23A5B",
+    color: "#C23B5D",
     words: ["frustrated", "irritated", "resentful", "defensive", "dismissed", "furious"],
   },
   {
     group: "Longing",
-    color: "#8A5A1E",
+    color: "#865518",
     words: ["unseen", "missing you", "hungry for time", "restless", "nostalgic", "left out"],
   },
   {
     group: "Warm",
-    color: "#2B7A4B",
+    color: "#1F7E4F",
     words: ["grateful", "close", "safe", "appreciated", "proud", "playful", "hopeful"],
   },
   {
     group: "Settled",
-    color: "#1D6A8A",
+    color: "#1472A0",
     words: ["calm", "curious", "relieved", "content", "accepted", "steady"],
   },
 ];
@@ -190,4 +191,4 @@ export const SCAFFOLDS = {
 };
 
 export const colorForFeeling = (w) =>
-  (FEELINGS.find((g) => g.words.includes(w)) || { color: "#55645C" }).color;
+  (FEELINGS.find((g) => g.words.includes(String(w || "").toLowerCase())) || { color: "#54635C" }).color;

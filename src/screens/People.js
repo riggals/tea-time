@@ -42,7 +42,7 @@ function KindPicker({ value, onChange }) {
               backgroundColor: on ? C.steep : C.surface,
               borderWidth: 1,
               borderColor: on ? C.steep : C.line,
-              borderRadius: 2,
+              borderRadius: 12,
             }}
           >
             <Text
@@ -50,7 +50,7 @@ function KindPicker({ value, onChange }) {
                 fontFamily: SANS,
                 fontSize: 14,
                 fontWeight: on ? "600" : "400",
-                color: on ? "#fff" : C.steep,
+                color: on ? "#fff" : C.ink,
               }}
             >
               {k.label}
@@ -82,8 +82,8 @@ function NameField({ label, value, onChangeText }) {
           borderWidth: 1,
           borderColor: C.line,
           backgroundColor: C.surface,
-          color: C.steep,
-          borderRadius: 2,
+          color: C.ink,
+          borderRadius: 12,
         }}
       />
     </View>
@@ -321,7 +321,7 @@ export default function People({
               borderColor: on ? C.steep : C.line,
               borderLeftWidth: 3,
               borderLeftColor: on ? C.steep : C.line,
-              borderRadius: 2,
+              borderRadius: 12,
             }}
           >
             <Pressable onPress={() => onSelect(p.id)} accessibilityRole="button">
@@ -336,7 +336,7 @@ export default function People({
                 />
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text
-                    style={{ fontFamily: SANS, fontSize: 17, fontWeight: "600", color: C.steep }}
+                    style={{ fontFamily: SANS, fontSize: 17, fontWeight: "600", color: C.ink }}
                   >
                     {pairLabel(p)}
                   </Text>
@@ -545,7 +545,7 @@ export default function People({
                   backgroundColor: C.surface,
                   borderWidth: 1,
                   borderColor: C.line,
-                  borderRadius: 2,
+                  borderRadius: 12,
                 }}
               >
                 <Eyebrow>Active pairing code (24h, single-use)</Eyebrow>
@@ -555,7 +555,7 @@ export default function People({
                     fontFamily: MONO,
                     fontSize: 22,
                     letterSpacing: 4,
-                    color: C.steep,
+                    color: C.ink,
                     marginTop: 4,
                   }}
                 >
@@ -652,7 +652,7 @@ export default function People({
           }}
         >
           <View style={{ flex: 1, paddingRight: 12 }}>
-            <Text style={{ fontFamily: SANS, fontSize: 15.5, fontWeight: "600", color: C.steep }}>
+            <Text style={{ fontFamily: SANS, fontSize: 15.5, fontWeight: "600", color: C.ink }}>
               Require Face ID / passcode
             </Text>
             <Body size={13.5} style={{ marginTop: 2 }}>

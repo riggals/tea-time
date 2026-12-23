@@ -8,20 +8,21 @@
  */
 
 export const PDF_COLORS = {
-  porcelain: "#FBF6EA",
-  surface: "#FFFDF8",
-  seafoam: "#F1F8F5",
-  honey: "#FFF3D6",
-  steep: "#1E6B68",
-  line: "#E6DDC9",
-  soft: "#55645C",
-  T: "#1D6A8A",
-  E: "#B23A5B",
+  porcelain: "#FFF8E8",
+  surface: "#FFFFFF",
+  seafoam: "#E3F5F2",
+  honey: "#FFF0C2",
+  steep: "#0B7874",
+  line: "#EADBB7",
+  soft: "#54635C",
+  T: "#1472A0",
+  E: "#C23B5D",
   Edeep: "#8E2745",
-  Echip: "#FBECEF",
-  A: "#2B7A4B",
-  warn: "#8A5A1E",
-  ink: "#23332F",
+  Echip: "#FDECF0",
+  A: "#1F7E4F",
+  warn: "#865518",
+  seafoamLine: "#C9E9E2",
+  ink: "#0B7571",
 };
 
 // ---------------------------------------------------------------------------
@@ -498,7 +499,7 @@ function drawHeader(doc, d) {
   let y = top + 20; // dots row center
   const dotsW = teaDots(doc, x + padX, y, 3.4, 9.5);
   const eyebrow = toWinAnsi(String(d.eyebrow || "TEA TIME").toUpperCase());
-  doc.text(eyebrow, x + padX + dotsW + 10, y + 3, FONTS.sansBold, 9, d.isSolo ? C.warn : C.steep, 1.6);
+  doc.text(eyebrow, x + padX + dotsW + 10, y + 3, FONTS.sansBold, 9, d.isSolo ? C.warn : C.ink, 1.6);
 
   y += 16;
   const date = toWinAnsi(d.dateLabel || "");
@@ -507,7 +508,7 @@ function drawHeader(doc, d) {
 
   const topicTop = y + 4;
   topicLines.forEach((ln, i) => {
-    doc.text(ln, x + padX, topicTop + 19 + i * topicLead, topicFont, topicSize, C.steep);
+    doc.text(ln, x + padX, topicTop + 19 + i * topicLead, topicFont, topicSize, C.ink);
   });
   const bandBottom = topicTop + topicLines.length * topicLead + 14;
 
@@ -516,7 +517,7 @@ function drawHeader(doc, d) {
   const page = doc.page;
   const saved = page.ops;
   page.ops = bandOps;
-  doc.roundRect(x, top, w, bandBottom - top, 12, { fill: d.isSolo ? C.honey : "#FFF3D6", stroke: C.line, lineWidth: 0.8 });
+  doc.roundRect(x, top, w, bandBottom - top, 12, { fill: C.honey, stroke: C.line, lineWidth: 0.8 });
   // thin accent line under band? keep simple
   page.ops = bandOps.concat(saved);
   return bandBottom + 18;
@@ -597,7 +598,7 @@ function turnRows(turn, textX, textW) {
     kind: "speaker",
     draw: (doc, y, ctx) => {
       const name = toWinAnsi(String(turn.who || "").toUpperCase() + (ctx && ctx.continued ? "  (continued)" : ""));
-      doc.text(name, textX, y + 11, FONTS.sansBold, 9.5, ctx && ctx.solo ? C.warn : C.steep, 1.5);
+      doc.text(name, textX, y + 11, FONTS.sansBold, 9.5, ctx && ctx.solo ? C.warn : C.ink, 1.5);
       doc.line(textX, y + 18, textX + textW, y + 18, C.line, 0.6);
     },
   });
@@ -890,14 +891,14 @@ function appreciationRows(list) {
     const inline = whoW < textW * 0.45;
     const lines = wrapBytes(toWinAnsi(a.text || ""), FONTS.serifItalic, BODY_SIZE, inline ? textW - whoW : textW);
     if (!inline) {
-      rows.push({ h: 14, kind: "text", draw: (doc, y) => doc.text(who, textX, y + 10.5, FONTS.sansBold, 9, C.steep, 0.8) });
+      rows.push({ h: 14, kind: "text", draw: (doc, y) => doc.text(who, textX, y + 10.5, FONTS.sansBold, 9, C.ink, 0.8) });
     }
     lines.forEach((ln, i) => {
       rows.push({
         h: BODY_LEAD,
         kind: "text",
         draw: (doc, y) => {
-          if (i === 0 && inline) doc.text(who, textX, y + 11, FONTS.sansBold, 9, C.steep, 0.8);
+          if (i === 0 && inline) doc.text(who, textX, y + 11, FONTS.sansBold, 9, C.ink, 0.8);
           doc.text(ln, textX + (inline ? whoW : 0), y + BODY_SIZE + 1, FONTS.serifItalic, BODY_SIZE, C.ink);
         },
       });
@@ -971,7 +972,7 @@ function renderDocument(d, { promisesList = false } = {}) {
     if (d.isSolo && d.headline) {
       state.y += 14;
       // honey callout: draw rows, then paint honey behind? We'll draw fragment with honey fill.
-      flowCardColored(state, headlineRows(d.headline), C.honey, "#EBD9A8");
+      flowCardColored(state, headlineRows(d.headline), C.honey, C.line);
     }
 
     const vows = !d.isSolo && Array.isArray(d.vows) ? d.vows : [];
@@ -984,8 +985,8 @@ function renderDocument(d, { promisesList = false } = {}) {
     const appr = !d.isSolo && Array.isArray(d.appreciations) ? d.appreciations : [];
     if (appr.length) {
       state.y += 20;
-      sectionHeading(state, "Appreciations", C.steep, 56);
-      flowCardColored(state, appreciationRows(appr), C.seafoam, "#D5E8DF");
+      sectionHeading(state, "Appreciations", C.ink, 56);
+      flowCardColored(state, appreciationRows(appr), C.seafoam, C.seafoamLine);
     }
   }
 

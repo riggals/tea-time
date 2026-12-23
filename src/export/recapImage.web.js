@@ -10,22 +10,22 @@
 export const MAX_IMAGE_HEIGHT = 5000;
 
 const C = {
-  porcelain: "#FBF6EA",
-  surface: "#FFFDF8",
-  seafoam: "#F1F8F5",
-  honey: "#FFF3D6",
-  honeyLine: "#EBD9A8",
-  seafoamLine: "#D5E8DF",
-  steep: "#1E6B68",
-  line: "#E6DDC9",
-  soft: "#55645C",
-  T: "#1D6A8A",
-  E: "#B23A5B",
+  porcelain: "#FFF8E8",
+  surface: "#FFFFFF",
+  seafoam: "#E3F5F2",
+  honey: "#FFF0C2",
+  honeyLine: "#EADBB7",
+  seafoamLine: "#C9E9E2",
+  steep: "#0B7874",
+  line: "#EADBB7",
+  soft: "#54635C",
+  T: "#1472A0",
+  E: "#C23B5D",
   Edeep: "#8E2745",
-  Echip: "#FBECEF",
-  A: "#2B7A4B",
-  warn: "#8A5A1E",
-  ink: "#23332F",
+  Echip: "#FDECF0",
+  A: "#1F7E4F",
+  warn: "#865518",
+  ink: "#0B7571",
 };
 
 const SERIF = 'Georgia, "Times New Roman", "Iowan Old Style", serif';
@@ -141,7 +141,7 @@ function buildBlocks(ctx, d, promisesList) {
         c.fill();
       });
       setFont(c, { size: 12, weight: 700 });
-      c.fillStyle = d.isSolo ? C.warn : C.steep;
+      c.fillStyle = d.isSolo ? C.warn : C.ink;
       c.textBaseline = "middle";
       fillTracked(c, String(d.eyebrow || "TEA TIME").toUpperCase(), px + 46, cy + 0.5, 2);
       c.textBaseline = "alphabetic";
@@ -149,7 +149,7 @@ function buildBlocks(ctx, d, promisesList) {
       c.fillStyle = C.soft;
       c.fillText(d.dateLabel || "", px, cy + 26);
       setFont(c, topicFont);
-      c.fillStyle = C.steep;
+      c.fillStyle = C.ink;
       topicLines.forEach((ln, i) => c.fillText(ln, px, cy + 26 + 40 + i * 36));
     },
   });
@@ -247,7 +247,7 @@ function buildBlocks(ctx, d, promisesList) {
         h: 30,
         draw: (c, y) => {
           setFont(c, { size: 12.5, weight: 700 });
-          c.fillStyle = d.isSolo ? C.warn : C.steep;
+          c.fillStyle = d.isSolo ? C.warn : C.ink;
           fillTracked(c, String(t.who || "").toUpperCase(), tx, y + 13, 1.8);
           c.strokeStyle = C.line;
           c.lineWidth = 1;
@@ -455,7 +455,7 @@ function buildBlocks(ctx, d, promisesList) {
 
   const appr = !promisesList && !d.isSolo && Array.isArray(d.appreciations) ? d.appreciations : [];
   if (appr.length) {
-    blocks.push(sectionHeading("Appreciations", C.steep));
+    blocks.push(sectionHeading("Appreciations", C.ink));
     const rows = [];
     appr.forEach((a, i) => {
       if (i > 0) rows.push(gap(10));
@@ -471,7 +471,7 @@ function buildBlocks(ctx, d, promisesList) {
           h: 20,
           draw: (c, y) => {
             setFont(c, { size: 12.5, weight: 700 });
-            c.fillStyle = C.steep;
+            c.fillStyle = C.ink;
             fillTracked(c, who, tx, y + 14, 1);
           },
         });
@@ -482,7 +482,7 @@ function buildBlocks(ctx, d, promisesList) {
           draw: (c, y) => {
             if (li === 0 && inline) {
               setFont(c, { size: 12.5, weight: 700 });
-              c.fillStyle = C.steep;
+              c.fillStyle = C.ink;
               fillTracked(c, who, tx, y + 17, 1);
             }
             setFont(c, font);

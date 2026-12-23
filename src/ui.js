@@ -21,7 +21,7 @@ export function Eyebrow({ children, color = C.soft, style }) {
   );
 }
 
-export function Display({ children, style, color = C.steep, size = 30 }) {
+export function Display({ children, style, color = C.ink, size = 30 }) {
   return (
     <Text
       style={[
@@ -55,7 +55,7 @@ export function Btn({
   children,
   onPress,
   tone = "solid",
-  color = C.steep,
+  color = C.ink,
   disabled,
   full,
   small,
@@ -63,13 +63,13 @@ export function Btn({
 }) {
   const tones = {
     solid: { bg: color, fg: "#fff", border: color },
-    quiet: { bg: "transparent", fg: C.soft, border: C.line },
+    quiet: { bg: C.surface, fg: C.ink, border: C.line },
     ghost: { bg: "transparent", fg: color, border: "transparent" },
-    light: { bg: C.onDark, fg: C.steep, border: C.onDark },
+    light: { bg: C.surface, fg: C.ink, border: C.surface },
     outlineOnDark: {
       bg: "transparent",
       fg: C.onDark,
-      border: "rgba(237,241,236,0.45)",
+      border: "rgba(255,255,255,0.6)",
     },
     danger: { bg: "transparent", fg: C.E, border: C.E },
   };
@@ -87,7 +87,7 @@ export function Btn({
         backgroundColor: t.bg,
         borderColor: t.border,
         borderWidth: 1,
-        borderRadius: 2,
+        borderRadius: 12,
         minHeight: 44,
         justifyContent: "center",
         paddingVertical: small ? 10 : 14,
@@ -127,11 +127,11 @@ export function Field({ value, onChangeText, placeholder, rows = 5, dark, autoFo
         fontFamily: SANS,
         fontSize: 17,
         lineHeight: 24,
-        color: dark ? C.onDark : C.steep,
+        color: dark ? C.onDark : C.ink,
         backgroundColor: dark ? "rgba(255,255,255,0.06)" : C.surface,
         borderWidth: 1,
         borderColor: dark ? "rgba(237,241,236,0.28)" : C.line,
-        borderRadius: 2,
+        borderRadius: 12,
         padding: 14,
       }}
     />
@@ -170,8 +170,8 @@ export function SingleLineField({
         borderWidth: 1,
         borderColor: C.line,
         backgroundColor: C.surface,
-        color: C.steep,
-        borderRadius: 2,
+        color: C.ink,
+        borderRadius: 12,
       }}
     />
   );
@@ -262,7 +262,7 @@ export function FeelingPicker({ selected, onToggle }) {
                     style={{
                       fontFamily: SANS,
                       fontSize: 14.5,
-                      color: on ? "#fff" : C.steep,
+                      color: on ? "#fff" : C.ink,
                     }}
                   >
                     {w}

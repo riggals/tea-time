@@ -146,7 +146,7 @@ export function DialogProvider({ children }) {
                 backgroundColor: C.surface,
                 borderWidth: 1,
                 borderColor: C.line,
-                borderRadius: 4,
+                borderRadius: 16,
                 padding: 22,
                 shadowColor: "#000",
                 shadowOpacity: 0.16,
@@ -163,7 +163,7 @@ export function DialogProvider({ children }) {
                     fontSize: 19,
                     fontWeight: "700",
                     letterSpacing: -0.4,
-                    color: C.steep,
+                    color: C.ink,
                   }}
                 >
                   {active.title}
@@ -205,7 +205,7 @@ export function DialogProvider({ children }) {
                     : isCancel
                     ? C.line
                     : C.steep;
-                  const fg = isCancel ? C.steep : "#FFFFFF";
+                  const fg = isCancel ? C.ink : "#FFFFFF";
                   return (
                     <Pressable
                       key={`${btn.text}-${i}`}
@@ -220,7 +220,7 @@ export function DialogProvider({ children }) {
                         backgroundColor: bg,
                         borderWidth: 1,
                         borderColor: border,
-                        borderRadius: 2,
+                        borderRadius: 12,
                         alignItems: "center",
                         justifyContent: "center",
                         opacity: pressed ? 0.78 : 1,

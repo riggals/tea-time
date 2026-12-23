@@ -35,7 +35,7 @@ function CupTile({ glaze, unlocked, picked, onPress, size = 86 }) {
           backgroundColor: picked ? C.steep : C.surface,
           borderWidth: 1,
           borderColor: picked ? C.steep : C.line,
-          borderRadius: 2,
+          borderRadius: 12,
         }}
       >
         <Image
@@ -130,7 +130,7 @@ export default function Shelf({ sessions, names, cupA, cupB, setCup, back }) {
                 backgroundColor: on ? C.steep : "transparent",
                 borderWidth: 1,
                 borderColor: on ? C.steep : C.line,
-                borderRadius: 2,
+                borderRadius: 12,
               }}
             >
               <Text

@@ -227,7 +227,7 @@ export default function Session({
                       backgroundColor: on ? C.steep : C.surface,
                       borderWidth: 1,
                       borderColor: on ? C.steep : C.line,
-                      borderRadius: 2,
+                      borderRadius: 12,
                     }}
                   >
                     <Text
@@ -235,7 +235,7 @@ export default function Session({
                         fontFamily: SANS,
                         fontSize: 14,
                         fontWeight: on ? "600" : "400",
-                        color: on ? "#fff" : C.steep,
+                        color: on ? "#fff" : C.ink,
                       }}
                     >
                       {label}
@@ -297,7 +297,7 @@ export default function Session({
                         backgroundColor: on ? C.steep : C.surface,
                         borderWidth: 1,
                         borderColor: on ? C.steep : C.line,
-                        borderRadius: 2,
+                        borderRadius: 12,
                         opacity: pressed ? 0.8 : 1,
                       })}
                     >
@@ -305,7 +305,7 @@ export default function Session({
                         style={{
                           fontFamily: SANS,
                           fontSize: 15.5,
-                          color: on ? "#fff" : C.steep,
+                          color: on ? "#fff" : C.ink,
                         }}
                       >
                         {it}
@@ -343,36 +343,37 @@ export default function Session({
   /* ---------------- the listening screen ---------------- */
   if (stage === "turn" && phase === "mirror")
     return (
+      <View style={{ paddingTop: 20 }}>
       <View
         style={{
-          backgroundColor: C.steep,
-          marginHorizontal: -20,
-          paddingHorizontal: 20,
-          paddingTop: 28,
-          paddingBottom: 40,
-          minHeight: 640,
+          backgroundColor: C.seafoam,
+          borderWidth: 1,
+          borderColor: "rgba(11, 120, 116, 0.18)",
+          borderRadius: 18,
+          paddingHorizontal: 18,
+          paddingTop: 22,
+          paddingBottom: 26,
         }}
       >
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Eyebrow color={C.onDarkMuted}>{`Listener's turn · ${listener}`}</Eyebrow>
+          <Eyebrow color={C.ink}>{`Listener's turn · ${listener}`}</Eyebrow>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Text style={{ fontFamily: MONO, fontSize: 12.5, color: C.onDarkMuted, marginRight: 10 }}>
+            <Text style={{ fontFamily: MONO, fontSize: 12.5, color: C.ink, marginRight: 10 }}>
               {fmtClock(secs)}
             </Text>
-            <Btn small tone="outlineOnDark" onPress={confirmLeave}>
+            <Btn small tone="quiet" onPress={confirmLeave}>
               Leave
             </Btn>
           </View>
         </View>
-        <Display color={C.onDark} style={{ marginTop: 14 }}>
+        <Display color={C.ink} style={{ marginTop: 14 }}>
           Say it back before you say anything of your own.
         </Display>
-        <Body color={C.onDarkMuted} style={{ marginTop: 12, marginBottom: 22 }}>
+        <Body color={C.soft} style={{ marginTop: 12, marginBottom: 22 }}>
           {`No rebuttal, no clarifying your side, no "but". Just what you heard ${speaker} say — the thought, the emotion, the action.`}
         </Body>
 
         <Field
-          dark
           value={currentTurn.mirror}
           onChangeText={(v) => setT({ mirror: v })}
           placeholder="What I heard you say is…"
@@ -380,13 +381,12 @@ export default function Session({
         />
 
         <View style={{ height: 20 }} />
-        <Eyebrow color={C.onDarkMuted}>Then tell them you're on their side</Eyebrow>
-        <Body size={14.5} color={C.onDarkMuted} style={{ marginTop: 8, marginBottom: 10 }}>
+        <Eyebrow color={C.ink}>Then tell them you're on their side</Eyebrow>
+        <Body size={14.5} color={C.soft} style={{ marginTop: 8, marginBottom: 10 }}>
           Not agreement — you can still disagree. Just say why it makes sense that they'd feel this
           way, and what you'll back them on.
         </Body>
         <Field
-          dark
           value={currentTurn.withYou || ""}
           onChangeText={(v) => setT({ withYou: v })}
           placeholder="That makes sense to me because… and I'm with you on…"
@@ -398,14 +398,14 @@ export default function Session({
             marginTop: 26,
             paddingTop: 22,
             borderTopWidth: 1,
-            borderTopColor: "rgba(237,242,234,0.22)",
+            borderTopColor: "rgba(11, 120, 116, 0.18)",
           }}
         >
-          <Eyebrow color={C.onDarkMuted}>{`${speaker} — did that land?`}</Eyebrow>
+          <Eyebrow color={C.ink}>{`${speaker} — did that land?`}</Eyebrow>
           <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 14 }}>
             <View style={{ marginRight: 8, marginBottom: 8 }}>
               <Btn
-                tone="light"
+                tone="solid"
                 onPress={() => {
                   setT({ landed: true });
                   if (safeTurnIdx === 0 && turns.length > 1) {
@@ -420,11 +420,12 @@ export default function Session({
                 Yes — that's it
               </Btn>
             </View>
-            <Btn tone="outlineOnDark" onPress={() => setPhase("T")}>
+            <Btn tone="quiet" onPress={() => setPhase("T")}>
               Not quite — let me try again
             </Btn>
           </View>
         </View>
+      </View>
       </View>
     );
 

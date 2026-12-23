@@ -10,33 +10,46 @@ import { openVowsFor, keptVowsFor, soloAuthorLabel } from "../domain";
 import { glazeById, cupsFinished, towardNextCup, SESSIONS_PER_CUP } from "../cups";
 import { kindById, pairLabel } from "../relationships";
 
-function TeaRow({ letter, question, line, last }) {
+const TEA_TINT = {
+  T: { bg: C.Tbg, border: "rgba(20, 114, 160, 0.20)" },
+  E: { bg: C.Ebg, border: "rgba(194, 59, 93, 0.20)" },
+  A: { bg: C.Abg, border: "rgba(31, 126, 79, 0.20)" },
+};
+
+function TeaRow({ letter, question, line }) {
   const color = PHASE[letter].color;
+  const tint = TEA_TINT[letter];
   return (
     <View
       style={{
         flexDirection: "row",
-        alignItems: "flex-start",
-        paddingVertical: 13,
-        borderBottomWidth: last ? 0 : 1,
-        borderBottomColor: C.line,
+        alignItems: "center",
+        paddingVertical: 12,
+        paddingHorizontal: 14,
+        marginBottom: 10,
+        backgroundColor: tint.bg,
+        borderWidth: 1,
+        borderColor: tint.border,
+        borderRadius: 14,
       }}
     >
-      <Text
+      <View
         style={{
-          fontFamily: SANS,
-          fontSize: 27,
-          fontWeight: "700",
-          color,
-          width: 30,
-          letterSpacing: -0.5,
-          marginTop: -4,
+          width: 38,
+          height: 38,
+          borderRadius: 11,
+          backgroundColor: color,
+          alignItems: "center",
+          justifyContent: "center",
+          marginRight: 14,
         }}
       >
-        {letter}
-      </Text>
+        <Text style={{ fontFamily: SANS, fontSize: 19, fontWeight: "700", color: "#FFFFFF" }}>
+          {letter}
+        </Text>
+      </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: SANS, fontSize: 16.5, fontWeight: "600", color: C.steep }}>
+        <Text style={{ fontFamily: SANS, fontSize: 16.5, fontWeight: "700", color }}>
           {question}
         </Text>
         <Text style={{ fontFamily: SANS, fontSize: 14.5, lineHeight: 20, color: C.soft, marginTop: 2 }}>
@@ -56,9 +69,9 @@ function SectionCard({ children, accent, onPress, style }) {
           backgroundColor: C.surface,
           borderWidth: 1,
           borderColor: C.line,
-          borderLeftWidth: accent ? 3 : 1,
+          borderLeftWidth: accent ? 4 : 1,
           borderLeftColor: accent || C.line,
-          borderRadius: 2,
+          borderRadius: 14,
         },
         style,
       ]}
@@ -117,46 +130,11 @@ export default function Home({
 
   return (
     <View style={{ paddingTop: 26 }}>
-      {/* ---- who you're with ---- */}
-      {pair ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Switch relationship"
-          onPress={() => go("people")}
-          style={({ pressed }) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            alignSelf: "flex-start",
-            minHeight: 44,
-            paddingVertical: 8,
-            paddingHorizontal: 12,
-            marginBottom: 14,
-            backgroundColor: C.surface,
-            borderWidth: 1,
-            borderColor: C.line,
-            borderRadius: 2,
-            opacity: pressed ? 0.75 : 1,
-          })}
-        >
-          <Text style={{ fontFamily: SANS, fontSize: 14.5, fontWeight: "600", color: C.steep }}>
-            {pairLabel(pair)}
-          </Text>
-          <Text style={{ fontFamily: MONO, fontSize: 10.5, color: C.soft, marginLeft: 8 }}>
-            {kindById(pair.kind).label.toUpperCase()}
-          </Text>
-          {pairs && pairs.length > 1 ? (
-            <Text style={{ fontFamily: MONO, fontSize: 10.5, color: C.T, marginLeft: 10 }}>
-              SWITCH
-            </Text>
-          ) : null}
-        </Pressable>
-      ) : null}
-
       {/* ---- unfinished draft banner ---- */}
       {draft ? (
         <SectionCard accent={C.T} style={{ marginBottom: 20 }}>
           <Eyebrow color={C.T}>Unfinished draft</Eyebrow>
-          <Body size={15.5} color={C.steep} style={{ marginTop: 6 }}>
+          <Body size={15.5} color={C.ink} style={{ marginTop: 6 }}>
             {draft.topic
               ? `Pick up where you left off: "${draft.topic}"`
               : "You have an autosaved session draft waiting."}
@@ -174,14 +152,60 @@ export default function Home({
         </SectionCard>
       ) : null}
 
-      {/* ---- what this is ---- */}
-      <Eyebrow>The practice</Eyebrow>
-      <Display size={27} style={{ marginTop: 10 }}>
-        One of you speaks. The other listens. Then you swap.
-      </Display>
-      <Body size={15.5} style={{ marginTop: 10 }}>
-        Every turn moves through the same three rooms.
-      </Body>
+      {/* ---- what this is: sunny hero card ---- */}
+      <View
+        style={{
+          backgroundColor: C.honey,
+          borderWidth: 1,
+          borderColor: C.line,
+          borderRadius: 18,
+          paddingHorizontal: 18,
+          paddingTop: 16,
+          paddingBottom: 18,
+        }}
+      >
+          {pair ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Switch relationship"
+              onPress={() => go("people")}
+              style={({ pressed }) => ({
+                flexDirection: "row",
+                alignItems: "center",
+                alignSelf: "flex-start",
+                minHeight: 44,
+                paddingVertical: 8,
+                paddingHorizontal: 12,
+                marginBottom: 14,
+                backgroundColor: C.surface,
+                borderWidth: 1,
+                borderColor: C.line,
+                borderRadius: 999,
+                opacity: pressed ? 0.75 : 1,
+              })}
+            >
+              <Text style={{ fontFamily: SANS, fontSize: 14.5, fontWeight: "600", color: C.ink }}>
+                {pairLabel(pair)}
+              </Text>
+              <Text style={{ fontFamily: MONO, fontSize: 10.5, color: C.soft, marginLeft: 8 }}>
+                {kindById(pair.kind).label.toUpperCase()}
+              </Text>
+              {pairs && pairs.length > 1 ? (
+                <Text style={{ fontFamily: MONO, fontSize: 10.5, color: C.T, marginLeft: 10 }}>
+                  SWITCH
+                </Text>
+              ) : null}
+            </Pressable>
+          ) : null}
+
+        <Eyebrow color={C.ink}>The practice</Eyebrow>
+        <Display size={27} style={{ marginTop: 10 }}>
+          One of you speaks. The other listens. Then you swap.
+        </Display>
+        <Body size={15.5} style={{ marginTop: 10 }}>
+          Every turn moves through the same three rooms.
+        </Body>
+      </View>
 
       <View style={{ marginTop: 14 }}>
         <TeaRow
@@ -198,7 +222,6 @@ export default function Home({
           letter="A"
           question="What Actions do you want to take?"
           line="One action for each other. One action you'll take yourself."
-          last
         />
       </View>
 
@@ -211,7 +234,7 @@ export default function Home({
       {gap !== null && gap >= 10 && (
         <SectionCard accent={C.E} style={{ marginTop: 22 }}>
           <Eyebrow color={C.E}>Welcome back</Eyebrow>
-          <Body size={15.5} color={C.steep} style={{ marginTop: 8 }}>
+          <Body size={15.5} color={C.ink} style={{ marginTop: 8 }}>
             {`It's been ${
               gap < 21 ? "a couple of weeks" : gap < 60 ? "over a month" : "a while"
             }. That happens — busy stretches are normal. Pick something small tonight.`}
@@ -220,7 +243,7 @@ export default function Home({
       )}
 
       {/* ---- primary actions ---- */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginTop: 24 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginTop: 14 }}>
         <View style={{ marginRight: 10, marginBottom: 8 }}>
           <Btn onPress={() => go("session")}>Start a TEA time</Btn>
         </View>
@@ -239,21 +262,25 @@ export default function Home({
         </View>
       )}
 
-      {/* ---- where you are ---- */}
-      <Divider style={{ marginTop: 28 }} />
-      <View style={{ flexDirection: "row", paddingVertical: 18 }}>
+      {/* ---- where you are: three white stat cards ---- */}
+      <View style={{ flexDirection: "row", marginTop: 18 }}>
         {[
-          [sessions.length, sessions.length === 1 ? "conversation" : "conversations"],
-          [weeks, weeks === 1 ? "week in a row" : "weeks in a row"],
-          [openVows.length, "promises open"],
-        ].map(([n, l], i) => (
+          [sessions.length, sessions.length === 1 ? "conversation" : "conversations", C.T],
+          [weeks, weeks === 1 ? "week in a row" : "weeks in a row", C.E],
+          [openVows.length, openVows.length === 1 ? "open promise" : "open promises", C.A],
+        ].map(([n, l, col], i) => (
           <View
             key={l}
             style={{
               flex: 1,
-              borderLeftWidth: i ? 1 : 0,
-              borderLeftColor: C.line,
-              paddingLeft: i ? 14 : 0,
+              marginLeft: i ? 10 : 0,
+              paddingVertical: 14,
+              paddingHorizontal: 8,
+              alignItems: "center",
+              backgroundColor: C.surface,
+              borderWidth: 1,
+              borderColor: C.line,
+              borderRadius: 12,
             }}
           >
             <Text
@@ -262,16 +289,15 @@ export default function Home({
                 fontSize: 30,
                 fontWeight: "700",
                 letterSpacing: -1.2,
-                color: C.steep,
+                color: col,
               }}
             >
               {n}
             </Text>
-            <Eyebrow style={{ marginTop: 3, fontSize: 10 }}>{l}</Eyebrow>
+            <Eyebrow style={{ marginTop: 3, fontSize: 10, textAlign: "center" }}>{l}</Eyebrow>
           </View>
         ))}
       </View>
-      <Divider />
 
       {/* ---- open & kept promises ---- */}
       {(openVows.length > 0 || keptVows.length > 0) && (
@@ -314,7 +340,7 @@ export default function Home({
                   borderColor: C.line,
                   borderLeftWidth: 3,
                   borderLeftColor: C.A,
-                  borderRadius: 2,
+                  borderRadius: 12,
                   marginBottom: 8,
                   opacity: pressed ? 0.7 : 1,
                 })}
@@ -325,13 +351,13 @@ export default function Home({
                     height: 20,
                     borderWidth: 1.5,
                     borderColor: C.A,
-                    borderRadius: 2,
+                    borderRadius: 6,
                     marginRight: 12,
                     marginTop: 1,
                   }}
                 />
                 <Text
-                  style={{ flex: 1, fontFamily: SANS, fontSize: 15.5, lineHeight: 22, color: C.steep }}
+                  style={{ flex: 1, fontFamily: SANS, fontSize: 15.5, lineHeight: 22, color: C.ink }}
                 >
                   <Text style={{ fontFamily: MONO, fontSize: 11, color: C.A }}>
                     {v.displayWho.toUpperCase()} —{" "}
@@ -372,7 +398,7 @@ export default function Home({
                       backgroundColor: C.porcelain,
                       borderWidth: 1,
                       borderColor: C.line,
-                      borderRadius: 2,
+                      borderRadius: 12,
                       marginBottom: 6,
                       opacity: pressed ? 0.7 : 1,
                     })}
@@ -382,7 +408,7 @@ export default function Home({
                         width: 20,
                         height: 20,
                         backgroundColor: C.A,
-                        borderRadius: 2,
+                        borderRadius: 6,
                         marginRight: 12,
                         marginTop: 1,
                         alignItems: "center",
@@ -434,7 +460,7 @@ export default function Home({
                     fontFamily: SANS,
                     fontSize: 16.5,
                     fontWeight: "600",
-                    color: C.steep,
+                    color: C.ink,
                     marginTop: 4,
                   }}
                 >
@@ -475,7 +501,7 @@ export default function Home({
               style={{ width: 56, height: 44, resizeMode: "contain", marginLeft: 4 }}
             />
             <View style={{ flex: 1, marginLeft: 14 }}>
-              <Text style={{ fontFamily: SANS, fontSize: 15.5, fontWeight: "600", color: C.steep }}>
+              <Text style={{ fontFamily: SANS, fontSize: 15.5, fontWeight: "600", color: C.ink }}>
                 {finished === 0
                   ? "No full cups yet"
                   : finished === 1
@@ -521,7 +547,7 @@ export default function Home({
                 fontSize: 18,
                 fontWeight: "600",
                 letterSpacing: -0.3,
-                color: C.steep,
+                color: C.ink,
                 marginTop: 6,
               }}
             >
@@ -543,7 +569,7 @@ export default function Home({
                       paddingHorizontal: 8,
                       marginRight: 6,
                       marginBottom: 6,
-                      borderRadius: 2,
+                      borderRadius: 999,
                     }}
                   >
                     {f}

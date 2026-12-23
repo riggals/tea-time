@@ -57,7 +57,7 @@ function SheetButton({ label, onPress, primary, disabled }) {
         minHeight: 48,
         paddingVertical: 12,
         paddingHorizontal: 14,
-        borderRadius: 4,
+        borderRadius: 12,
         borderWidth: 1,
         borderColor: primary ? C.steep : C.line,
         backgroundColor: primary ? C.steep : C.surface,
@@ -66,7 +66,7 @@ function SheetButton({ label, onPress, primary, disabled }) {
         opacity: disabled ? 0.4 : pressed ? 0.78 : 1,
       })}
     >
-      <Text style={{ fontFamily: SANS, fontSize: 15, fontWeight: "600", color: primary ? "#FFFFFF" : C.steep }}>
+      <Text style={{ fontFamily: SANS, fontSize: 15, fontWeight: "600", color: primary ? "#FFFFFF" : C.ink }}>
         {label}
       </Text>
     </Pressable>
@@ -157,14 +157,14 @@ function PdfMiniature({ data }) {
               fontSize: 9,
               fontWeight: "700",
               letterSpacing: 1.4,
-              color: data.isSolo ? C.warn : C.steep,
+              color: data.isSolo ? C.warn : C.ink,
             }}
           >
             {String(data.eyebrow || "TEA TIME").toUpperCase()}
           </Text>
         </View>
         <Text style={{ fontFamily: SANS, fontSize: 10, color: C.soft, marginTop: 5 }}>{data.dateLabel}</Text>
-        <Text style={{ fontFamily: serif, fontSize: 19, fontWeight: "700", color: C.steep, marginTop: 3 }}>
+        <Text style={{ fontFamily: serif, fontSize: 19, fontWeight: "700", color: C.ink, marginTop: 3 }}>
           {data.topic}
         </Text>
       </View>
@@ -202,7 +202,7 @@ function PdfMiniature({ data }) {
                 fontSize: 9.5,
                 fontWeight: "700",
                 letterSpacing: 1.2,
-                color: data.isSolo ? C.warn : C.steep,
+                color: data.isSolo ? C.warn : C.ink,
                 borderBottomWidth: 1,
                 borderBottomColor: C.line,
                 paddingBottom: 4,
@@ -213,7 +213,7 @@ function PdfMiniature({ data }) {
             {t.thoughts ? (
               <>
                 <MiniPill letter="T" label="Thoughts" color={C.T} />
-                <Text style={{ fontFamily: serif, fontSize: 12, lineHeight: 16.5, color: "#23332F" }}>{t.thoughts}</Text>
+                <Text style={{ fontFamily: serif, fontSize: 12, lineHeight: 16.5, color: C.ink }}>{t.thoughts}</Text>
               </>
             ) : null}
             {t.emotions && t.emotions.length ? (
@@ -223,9 +223,9 @@ function PdfMiniature({ data }) {
                   {t.emotions.map((e, j) => (
                     <View
                       key={j}
-                      style={{ backgroundColor: "#FBECEF", borderRadius: 9, paddingHorizontal: 7, paddingVertical: 2 }}
+                      style={{ backgroundColor: C.Ebg, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 2 }}
                     >
-                      <Text style={{ fontFamily: SANS, fontSize: 10, color: "#8E2745" }}>{e}</Text>
+                      <Text style={{ fontFamily: SANS, fontSize: 10, color: C.E }}>{e}</Text>
                     </View>
                   ))}
                 </View>
@@ -235,13 +235,13 @@ function PdfMiniature({ data }) {
               <>
                 <MiniPill letter="A" label="Actions" color={C.A} />
                 {t.action ? (
-                  <Text style={{ fontFamily: serif, fontSize: 12, lineHeight: 16.5, color: "#23332F" }}>
+                  <Text style={{ fontFamily: serif, fontSize: 12, lineHeight: 16.5, color: C.ink }}>
                     <Text style={{ fontFamily: SANS, fontSize: 10, fontWeight: "700", color: C.A }}>Action </Text>
                     {t.action}
                   </Text>
                 ) : null}
                 {t.offered ? (
-                  <Text style={{ fontFamily: serif, fontSize: 12, lineHeight: 16.5, color: "#23332F" }}>
+                  <Text style={{ fontFamily: serif, fontSize: 12, lineHeight: 16.5, color: C.ink }}>
                     <Text style={{ fontFamily: SANS, fontSize: 10, fontWeight: "700", color: C.A }}>Offered </Text>
                     {t.offered}
                   </Text>
@@ -270,14 +270,14 @@ function PdfMiniature({ data }) {
             backgroundColor: C.honey,
             borderRadius: 7,
             borderWidth: 1,
-            borderColor: "#EBD9A8",
+            borderColor: C.line,
             padding: 10,
           }}
         >
           <Text style={{ fontFamily: SANS, fontSize: 8.5, fontWeight: "700", letterSpacing: 1.2, color: C.warn }}>
             IF THEY ONLY HEAR ONE THING
           </Text>
-          <Text style={{ fontFamily: serif, fontSize: 13, fontStyle: "italic", color: "#23332F", marginTop: 4 }}>
+          <Text style={{ fontFamily: serif, fontSize: 13, fontStyle: "italic", color: C.ink, marginTop: 4 }}>
             {data.headline}
           </Text>
         </View>
@@ -325,7 +325,7 @@ function PdfMiniature({ data }) {
               <View key={i} style={{ flexDirection: "row", marginTop: i ? 6 : 0 }}>
                 <MiniCheck done={!!v.done} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: serif, fontSize: 12, lineHeight: 16.5, color: v.done ? C.soft : "#23332F" }}>
+                  <Text style={{ fontFamily: serif, fontSize: 12, lineHeight: 16.5, color: v.done ? C.soft : C.ink }}>
                     <Text style={{ fontFamily: SANS, fontSize: 9.5, fontWeight: "700", letterSpacing: 0.8, color: C.A }}>
                       {String(v.displayWho || "").toUpperCase()}{"   "}
                     </Text>
@@ -351,7 +351,7 @@ function PdfMiniature({ data }) {
               fontSize: 9.5,
               fontWeight: "700",
               letterSpacing: 1.4,
-              color: C.steep,
+              color: C.ink,
               marginTop: 14,
               marginBottom: 6,
             }}
@@ -363,16 +363,16 @@ function PdfMiniature({ data }) {
               backgroundColor: C.seafoam,
               borderRadius: 7,
               borderWidth: 1,
-              borderColor: "#D5E8DF",
+              borderColor: "#C9E9E2",
               padding: 10,
             }}
           >
             {data.appreciations.map((a, i) => (
               <Text
                 key={i}
-                style={{ fontFamily: serif, fontSize: 12, fontStyle: "italic", lineHeight: 16.5, color: "#23332F", marginTop: i ? 4 : 0 }}
+                style={{ fontFamily: serif, fontSize: 12, fontStyle: "italic", lineHeight: 16.5, color: C.ink, marginTop: i ? 4 : 0 }}
               >
-                <Text style={{ fontFamily: SANS, fontSize: 9.5, fontWeight: "700", fontStyle: "normal", letterSpacing: 0.8, color: C.steep }}>
+                <Text style={{ fontFamily: SANS, fontSize: 9.5, fontWeight: "700", fontStyle: "normal", letterSpacing: 0.8, color: C.ink }}>
                   {String(a.displayWho || "").toUpperCase()}{"   "}
                 </Text>
                 {a.text}
@@ -608,7 +608,7 @@ export default function ShareRecapSheet({ visible, kind = "session", data, onClo
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text
               accessibilityRole="header"
-              style={{ fontFamily: SANS, fontSize: 20, fontWeight: "700", letterSpacing: -0.4, color: C.steep, flex: 1 }}
+              style={{ fontFamily: SANS, fontSize: 20, fontWeight: "700", letterSpacing: -0.4, color: C.ink, flex: 1 }}
             >
               {title}
             </Text>
@@ -653,14 +653,14 @@ export default function ShareRecapSheet({ visible, kind = "session", data, onClo
                   style={{
                     flex: 1,
                     minHeight: 44,
-                    borderRadius: 4,
+                    borderRadius: 12,
                     alignItems: "center",
                     justifyContent: "center",
-                    backgroundColor: active ? C.steep : "transparent",
+                    backgroundColor: active ? C.seafoam : "transparent",
                     opacity: disabled ? 0.4 : 1,
                   }}
                 >
-                  <Text style={{ fontFamily: SANS, fontSize: 14.5, fontWeight: "600", color: active ? "#FFFFFF" : C.steep }}>
+                  <Text style={{ fontFamily: SANS, fontSize: 14.5, fontWeight: "600", color: active ? C.ink : C.soft }}>
                     {t.label}
                   </Text>
                 </Pressable>
@@ -697,7 +697,7 @@ export default function ShareRecapSheet({ visible, kind = "session", data, onClo
             {tab === "image" ? (
               img?.pending ? (
                 <View style={{ paddingVertical: 40, alignItems: "center" }}>
-                  <ActivityIndicator color={C.steep} />
+                  <ActivityIndicator color={C.ink} />
                 </View>
               ) : img?.tooTall ? (
                 <View style={{ backgroundColor: C.honey, borderRadius: 6, padding: 14 }}>
@@ -747,7 +747,7 @@ export default function ShareRecapSheet({ visible, kind = "session", data, onClo
                   padding: 14,
                 }}
               >
-                <Text selectable style={{ fontFamily: MONO, fontSize: 12.5, lineHeight: 19, color: "#23332F" }}>
+                <Text selectable style={{ fontFamily: MONO, fontSize: 12.5, lineHeight: 19, color: C.ink }}>
                   {text}
                 </Text>
               </View>
@@ -767,7 +767,7 @@ export default function ShareRecapSheet({ visible, kind = "session", data, onClo
                 borderRadius: 6,
                 paddingVertical: 8,
                 paddingHorizontal: 12,
-                backgroundColor: status.tone === "error" ? "#FBECEF" : C.seafoam,
+                backgroundColor: status.tone === "error" ? C.Ebg : C.seafoam,
               }}
             >
               <Text style={{ fontFamily: SANS, fontSize: 13.5, color: status.tone === "error" ? C.E : C.A }}>

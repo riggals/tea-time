@@ -65,7 +65,7 @@ export default function Why({ back, onStart }) {
 
       <View style={{ marginTop: 22 }}>
         {OPENING.map((p, i) => (
-          <Body key={i} size={17} color={C.steep} style={{ marginBottom: 16 }}>
+          <Body key={i} size={17} color={C.ink} style={{ marginBottom: 16 }}>
             {p}
           </Body>
         ))}
@@ -91,17 +91,19 @@ export default function Why({ back, onStart }) {
         style={{
           marginTop: 26,
           marginBottom: 18,
-          backgroundColor: C.steep,
-          borderRadius: 2,
+          backgroundColor: C.honey,
+          borderWidth: 1,
+          borderColor: C.line,
+          borderRadius: 16,
           padding: 20,
         }}
       >
-        <Eyebrow color={C.onDarkMuted}>Where this stops</Eyebrow>
-        <Body size={16.5} color={C.onDark} style={{ marginTop: 12 }}>
+        <Eyebrow color={C.warn}>Where this stops</Eyebrow>
+        <Body size={16.5} color={C.ink} style={{ marginTop: 12 }}>
           None of this applies to a relationship where someone is being harmed. Effort is not the
           answer to abuse, and structure is not a substitute for safety.
         </Body>
-        <Body size={16.5} color={C.onDarkMuted} style={{ marginTop: 14 }}>
+        <Body size={16.5} color={C.soft} style={{ marginTop: 14 }}>
           If you are afraid of the person you're talking with, if you manage their moods to stay
           safe, or if saying something true out loud would put you at risk — this is not your tool,
           and the work described here is not yours to do. Please talk to someone who can actually
@@ -117,7 +119,7 @@ export default function Why({ back, onStart }) {
           borderColor: C.line,
           borderLeftWidth: 3,
           borderLeftColor: C.T,
-          borderRadius: 2,
+          borderRadius: 12,
           padding: 18,
         }}
       >
@@ -135,7 +137,7 @@ export default function Why({ back, onStart }) {
               borderTopColor: C.line,
             }}
           >
-            <Text style={{ fontFamily: SANS, fontSize: 15.5, fontWeight: "600", color: C.steep }}>
+            <Text style={{ fontFamily: SANS, fontSize: 15.5, fontWeight: "600", color: C.ink }}>
               {r.name}
             </Text>
             <Body size={14.5} style={{ marginTop: 3 }}>
