@@ -88,6 +88,30 @@ const pwaHead = [
   '    html, body, #root { height: 100%; margin: 0; padding: 0; background-color: #FFF8E8; overflow: hidden; }',
   '    body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }',
   '    input, textarea, select { font-size: max(16px, 1em) !important; }',
+  '    /* iOS 26/27 draw a scroll-edge blur over the top of installed Home Screen web apps,',
+  '       reaching ~35-40pt below the status bar even with status-bar-style "default".',
+  '       WebKit skips that blur when the element under the top edge is position:fixed/sticky,',
+  '       nearly full width and has a background. The app header is a plain flex child, so this',
+  '       invisible fixed strip stands in for it. background-clip:text keeps it from painting;',
+  '       even if unsupported it only paints the same #FFF8E8 as the page. No taps captured. */',
+  '    .tea-ios-edge-strip { display: none; }',
+  '    @supports (-webkit-touch-callout: none) {',
+  '      @media (display-mode: standalone), (display-mode: fullscreen) {',
+  '        .tea-ios-edge-strip {',
+  '          display: block;',
+  '          position: fixed;',
+  '          top: 0;',
+  '          left: 0;',
+  '          right: 0;',
+  '          height: max(env(safe-area-inset-top, 0px), 12px);',
+  '          background-color: #FFF8E8;',
+  '          -webkit-background-clip: text;',
+  '          background-clip: text;',
+  '          pointer-events: none;',
+  '          z-index: 20;',
+  '        }',
+  '      }',
+  '    }',
   '  </style>',
 ].join("\n");
 
@@ -98,5 +122,8 @@ if (/<title>.*<\/title>/i.test(html)) {
   html = html.replace(/<title>.*<\/title>/i, "<title>TEA Time</title>");
 }
 
+if (!html.includes('class="tea-ios-edge-strip"')) {
+  html = html.replace('<div id="root"></div>', '<div id="root"></div>\n  <div class="tea-ios-edge-strip" aria-hidden="true"></div>');
+}
 fs.writeFileSync(htmlPath, html, "utf8");
 console.log(`[build-web] Done. Cache version: ${cacheVersion}, .nojekyll created, PWA meta injected.`);

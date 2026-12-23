@@ -615,7 +615,8 @@ function AppInner() {
             alignItems: "center",
             justifyContent: "space-between",
             paddingHorizontal: 20,
-            paddingVertical: 10,
+            paddingTop: 20,
+            paddingBottom: 10,
             borderBottomWidth: 1,
             borderBottomColor: C.line,
           }}
@@ -633,7 +634,7 @@ function AppInner() {
               source={require("./assets/logo-header.png")}
               resizeMode="contain"
               accessibilityLabel="TEA Time"
-              style={{ width: 108, height: 44, flexShrink: 0 }}
+              style={{ width: 120, height: 49, flexShrink: 0 }}
             />
           </Pressable>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
