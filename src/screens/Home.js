@@ -248,7 +248,7 @@ export default function Home({
       {/* ---- primary actions ---- */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginTop: 14 }}>
         <View style={{ marginRight: 10, marginBottom: 8 }}>
-          <Btn onPress={() => go("session")}>Start a TEA time</Btn>
+          <Btn onPress={() => go("session")}>Start TEA Time</Btn>
         </View>
         <View style={{ marginBottom: 8 }}>
           <Btn tone="quiet" onPress={() => go("solo")}>

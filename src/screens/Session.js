@@ -128,6 +128,14 @@ export default function Session({
   const safeTurnIdx = Math.min(turnIdx, Math.max(0, turns.length - 1));
   const currentTurn = turns[safeTurnIdx] || emptyTurn("a");
   const speaker = currentTurn.who === "b" ? B : A;
+  // Step 1 wording: relationship-appropriate "other person" phrase, or the first
+  // speaker's name when one has been entered (App passes "Partner A/B" when blank).
+  const otherRolePhrase =
+    { partner: "your partner", family: "your family member", friend: "your friend", coparent: "your co-parent" }[
+      kind
+    ] || "your partner";
+  const speakerHasName = !!speaker && !/^Partner [AB]$/.test(String(speaker).trim());
+  const stepOneAskWho = speakerHasName ? String(speaker).trim() : otherRolePhrase;
   const listener = currentTurn.who === "b" ? A : B;
   const setT = (patch) =>
     setTurns((ts) => ts.map((x, i) => (i === safeTurnIdx ? { ...x, ...patch } : x)));
@@ -185,20 +193,22 @@ export default function Session({
     return (
       <View style={{ paddingTop: 28 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Eyebrow>Step one</Eyebrow>
+          {solo ? <Eyebrow>Step one</Eyebrow> : <View />}
           <Btn small tone="ghost" onPress={confirmLeave}>
             Leave
           </Btn>
         </View>
         <Display style={{ marginTop: 8 }}>
-          {solo ? "What do you want to bring up?" : "What are we actually talking about?"}
+          {solo
+            ? "What do you want to bring up?"
+            : `Step 1: Ask ${otherRolePhrase} “What are your thoughts?”`}
         </Display>
         <Body style={{ marginTop: 10, marginBottom: 18 }}>
           {solo
             ? "Strictly private on this phone — never synced and never counted in cups or patterns until you choose to bring it into a session."
             : fromSoloId
             ? "Brought in from your solo prep. You can adjust the topic before starting together."
-            : "Pick one. Narrow beats important — a small honest thing goes further than a big vague one."}
+            : `Ask ${stepOneAskWho} to pick one of the topics below to start the conversation.`}
         </Body>
 
         {solo && (

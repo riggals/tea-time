@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text, TextInput, Pressable, Linking, Image, Switch, Platform } from "react-native";
 import { showDialog } from "../dialog";
 import { C, MONO, SANS } from "../theme";
@@ -6,6 +6,15 @@ import { Eyebrow, Display, Body, Btn, Divider, SingleLineField } from "../ui";
 import { KINDS, kindById, pairLabel } from "../relationships";
 import { glazeById } from "../cups";
 import { sessionsFor, soloNotesFor } from "../storage";
+import {
+  validateSignUp,
+  liveConfirmError,
+  validateResetEmail,
+  getAuthRedirectTo,
+  describeResetRequestError,
+  MSG_RESET_SENT,
+  PASSPHRASE_NOTE,
+} from "../sync/passwordAuth";
 
 // TODO: Host PRIVACY.md at a public URL and replace this placeholder before App Store submission.
 const PRIVACY_URL = "https://YOUR-DOMAIN.example/tea-time/privacy";
@@ -20,6 +29,81 @@ const STATUS_LABELS = {
   offline: { label: "OFFLINE", color: C.warn },
   error: { label: "SYNC ERROR", color: C.E },
 };
+
+function InlineError({ text }) {
+  return (
+    <Text
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      style={{ fontFamily: SANS, fontSize: 13.5, color: C.E, marginTop: 6 }}
+    >
+      {text}
+    </Text>
+  );
+}
+
+function PasswordResetRequest({ email, setEmail, busy, error, sent, onSend, onBack }) {
+  return (
+    <View>
+      <Text style={{ fontFamily: SANS, fontSize: 17, fontWeight: "600", color: C.ink, marginBottom: 6 }}>
+        Reset your password
+      </Text>
+      <Body size={14.5} style={{ marginBottom: 12 }}>
+        Enter the email for your account and we'll send a link to choose a new password.
+      </Body>
+      {sent ? (
+        <View
+          accessibilityLiveRegion="polite"
+          style={{
+            backgroundColor: C.seafoam,
+            borderRadius: 12,
+            padding: 12,
+            marginBottom: 12,
+          }}
+        >
+          <Body size={14.5} color={C.ink}>
+            {MSG_RESET_SENT}
+          </Body>
+        </View>
+      ) : (
+        <>
+          <SingleLineField
+            value={email}
+            onChangeText={setEmail}
+            placeholder="Email address"
+            keyboardType="email-address"
+            autoComplete="email"
+            textContentType="emailAddress"
+            onSubmitEditing={onSend}
+          />
+          {error ? <InlineError text={error} /> : null}
+          <View style={{ marginTop: 12 }}>
+            <Btn small disabled={busy} onPress={onSend}>
+              Send reset link
+            </Btn>
+          </View>
+        </>
+      )}
+      <View
+        style={{
+          backgroundColor: C.calm,
+          borderWidth: 1,
+          borderColor: C.line,
+          borderRadius: 12,
+          padding: 12,
+          marginTop: 12,
+        }}
+      >
+        <Body size={13.5}>{PASSPHRASE_NOTE}</Body>
+      </View>
+      <View style={{ marginTop: 8 }}>
+        <Btn small tone="ghost" onPress={onBack}>
+          Back to sign in
+        </Btn>
+      </View>
+    </View>
+  );
+}
 
 function KindPicker({ value, onChange }) {
   return (
@@ -110,6 +194,7 @@ export default function People({
   syncActions,
   version,
   go,
+  resetRequestKey = 0,
 }) {
   const [editing, setEditing] = useState(null); // pair id, or "new"
   const [draft, setDraft] = useState(null);
@@ -117,11 +202,23 @@ export default function People({
   // Sync UI local form state
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [authMode, setAuthMode] = useState("signin"); // "signin" | "signup"
+  const [authMode, setAuthMode] = useState("signin"); // "signin" | "signup" | "reset"
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [authError, setAuthError] = useState(null); // inline feedback for sign-up / reset
+  const [resetSent, setResetSent] = useState(false);
   const [passphrase, setPassphrase] = useState("");
   const [joinCodeInput, setJoinCodeInput] = useState("");
   const [syncPanel, setSyncPanel] = useState(null); // null | "create" | "join"
   const [busy, setBusy] = useState(false);
+
+  // "Request a new reset link" from the recovery overlay opens the reset view here.
+  useEffect(() => {
+    if (resetRequestKey > 0) {
+      setAuthMode("reset");
+      setResetSent(false);
+      setAuthError(null);
+    }
+  }, [resetRequestKey]);
 
   const activePair = pairs.find((p) => p.id === activeId) || pairs[0];
   const st = STATUS_LABELS[syncInfo?.state] || STATUS_LABELS.unconfigured;
@@ -180,11 +277,33 @@ export default function People({
     }
   };
 
+  const switchAuthMode = (mode) => {
+    setAuthMode(mode);
+    setConfirmPassword("");
+    setAuthError(null);
+    setResetSent(false);
+  };
+
+  const confirmLiveError = authMode === "signup" ? liveConfirmError(password, confirmPassword) : null;
+
   const handleAuth = () => {
-    if (!email.trim() || password.length < 6) {
+    if (authMode === "signup") {
+      // Account creation requires the password to be entered twice and matched.
+      const check = validateSignUp({ email, password, confirm: confirmPassword });
+      if (!check.ok) {
+        if (check.field === "email" || check.field === "password") {
+          setAuthError(null);
+          showDialog("Check details", check.error);
+        } else {
+          setAuthError(check.error);
+        }
+        return;
+      }
+    } else if (!email.trim() || password.length < 6) {
       showDialog("Check details", "Enter a valid email and a password of at least 6 characters.");
       return;
     }
+    setAuthError(null);
     runSyncAction(async () => {
       if (authMode === "signup") {
         await syncActions.signUp(email, password);
@@ -196,7 +315,28 @@ export default function People({
         await syncActions.signIn(email, password);
       }
       setPassword("");
+      setConfirmPassword("");
     });
+  };
+
+  const handleSendReset = () => {
+    const check = validateResetEmail(email);
+    if (!check.ok) {
+      setAuthError(check.error);
+      return;
+    }
+    setAuthError(null);
+    setBusy(true);
+    (async () => {
+      try {
+        await syncActions.requestPasswordReset(check.email, getAuthRedirectTo());
+        setResetSent(true);
+      } catch (e) {
+        setAuthError(describeResetRequestError(e));
+      } finally {
+        setBusy(false);
+      }
+    })();
   };
 
   const handleCreateSpace = () => {
@@ -408,11 +548,28 @@ export default function People({
                 ? " On web, your derived space key is kept in browser storage (IndexedDB with a non-extractable WebCrypto wrapping key when supported) rather than iOS Keychain."
                 : ""}
             </Body>
+            {authMode === "reset" ? (
+              <PasswordResetRequest
+                email={email}
+                setEmail={(v) => {
+                  setEmail(v);
+                  if (authError) setAuthError(null);
+                }}
+                busy={busy}
+                error={authError}
+                sent={resetSent}
+                onSend={handleSendReset}
+                onBack={() => switchAuthMode("signin")}
+              />
+            ) : (
+              <>
             <SingleLineField
               value={email}
               onChangeText={setEmail}
               placeholder="Email address"
               keyboardType="email-address"
+              autoComplete="email"
+              textContentType="emailAddress"
             />
             <View style={{ height: 10 }} />
             <SingleLineField
@@ -420,21 +577,76 @@ export default function People({
               onChangeText={setPassword}
               placeholder="Password (6+ characters)"
               secureTextEntry
+              autoComplete={authMode === "signup" ? "new-password" : "current-password"}
+              textContentType={authMode === "signup" ? "newPassword" : "password"}
             />
+            {authMode === "signup" ? (
+              <View style={{ marginTop: 10 }}>
+                <Text
+                  style={{
+                    fontFamily: SANS,
+                    fontSize: 13.5,
+                    fontWeight: "600",
+                    color: C.ink,
+                    marginBottom: 6,
+                  }}
+                >
+                  Confirm password
+                </Text>
+                <SingleLineField
+                  value={confirmPassword}
+                  onChangeText={(v) => {
+                    setConfirmPassword(v);
+                    if (authError) setAuthError(null);
+                  }}
+                  placeholder="Re-enter password"
+                  accessibilityLabel="Confirm password"
+                  secureTextEntry
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                />
+                {authError || confirmLiveError ? (
+                  <InlineError text={authError || confirmLiveError} />
+                ) : null}
+              </View>
+            ) : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginTop: 12 }}>
               <View style={{ marginRight: 8, marginBottom: 6 }}>
-                <Btn small disabled={busy} onPress={handleAuth}>
+                <Btn
+                  small
+                  disabled={
+                    busy ||
+                    (authMode === "signup" && !!confirmPassword && password !== confirmPassword)
+                  }
+                  onPress={handleAuth}
+                >
                   {authMode === "signup" ? "Create account" : "Sign in"}
                 </Btn>
               </View>
               <Btn
                 small
                 tone="ghost"
-                onPress={() => setAuthMode(authMode === "signup" ? "signin" : "signup")}
+                onPress={() => switchAuthMode(authMode === "signup" ? "signin" : "signup")}
               >
                 {authMode === "signup" ? "I already have an account" : "Create an account"}
               </Btn>
             </View>
+            {authMode === "signin" ? (
+              <Pressable
+                onPress={() => switchAuthMode("reset")}
+                accessibilityRole="button"
+                accessibilityLabel="Forgot password?"
+                style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingRight: 12 }}
+              >
+                <Text
+                  style={{ fontFamily: SANS, fontSize: 15, color: C.T, textDecorationLine: "underline" }}
+                >
+                  Forgot password?
+                </Text>
+              </Pressable>
+            ) : null}
+              </>
+            )}
           </View>
         ) : !syncInfo?.link ? (
           <View style={{ marginTop: 12 }}>

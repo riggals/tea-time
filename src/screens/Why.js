@@ -169,7 +169,7 @@ export default function Why({ back, onStart }) {
         relationship on its own.
       </Body>
 
-      {onStart ? <Btn onPress={onStart}>Start a TEA time</Btn> : null}
+      {onStart ? <Btn onPress={onStart}>Start TEA Time</Btn> : null}
       <View style={{ height: 24 }} />
     </View>
   );

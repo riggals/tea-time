@@ -148,6 +148,10 @@ export function SingleLineField({
   keyboardType = "default",
   maxLength,
   accessibilityLabel,
+  autoComplete,
+  textContentType,
+  onSubmitEditing,
+  returnKeyType,
 }) {
   return (
     <TextInput
@@ -156,6 +160,10 @@ export function SingleLineField({
       placeholder={placeholder}
       placeholderTextColor={C.placeholder}
       secureTextEntry={secureTextEntry}
+      autoComplete={autoComplete}
+      textContentType={textContentType}
+      onSubmitEditing={onSubmitEditing}
+      returnKeyType={returnKeyType}
       autoCapitalize={autoCapitalize}
       autoCorrect={autoCorrect}
       keyboardType={keyboardType}

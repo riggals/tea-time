@@ -59,6 +59,12 @@ import Why from "./src/screens/Why";
 import Shelf from "./src/screens/Shelf";
 import { HistoryScreen, DetailScreen, PatternsScreen } from "./src/screens/Records";
 import { Btn, Display, Body, Eyebrow } from "./src/ui";
+import PasswordRecoveryOverlay from "./src/components/PasswordRecoveryOverlay";
+import {
+  parseAuthCallbackUrl,
+  resolveRecoveryCallback,
+  stripAuthParamsFromUrl,
+} from "./src/sync/passwordAuth";
 
 const VERSION = "1.0.0";
 
@@ -104,6 +110,10 @@ function AppInner() {
   const [syncLink, setSyncLink] = useState(null);
   const [lastJoinCode, setLastJoinCode] = useState(null);
 
+  // Password recovery (from a Supabase reset email link). null | {status: "ready"|"error"|"done", message?}
+  const [recovery, setRecovery] = useState(null);
+  const [peopleResetRequest, setPeopleResetRequest] = useState(0);
+
   const scroller = useRef(null);
   const engineRef = useRef(null);
   const latestDataRef = useRef({ activeId: null, pairs: [], sessions: [], soloNotes: [] });
@@ -111,6 +121,52 @@ function AppInner() {
   useEffect(() => {
     latestDataRef.current = { activeId, pairs, sessions: allSessions, soloNotes: allSoloNotes };
   }, [activeId, pairs, allSessions, allSoloNotes]);
+
+  // Detect a password-recovery link on web. The client keeps detectSessionInUrl
+  // off, so we read the URL ourselves (works for implicit #...type=recovery and
+  // PKCE ?code=...), then also listen for PASSWORD_RECOVERY as a safety net.
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return undefined;
+    let cancelled = false;
+    let sub = null;
+    const parsed = parseAuthCallbackUrl(window.location.href);
+    if (parsed.kind !== "none" && supabaseClient) {
+      resolveRecoveryCallback(parsed, supabaseClient.auth).then((res) => {
+        if (cancelled || !res) return;
+        if (res.status === "ready" || res.status === "error") setRecovery(res);
+        if (res.status === "signed_in") {
+          try {
+            window.history.replaceState(window.history.state, "", stripAuthParamsFromUrl(window.location.href));
+          } catch {}
+        }
+      });
+    } else if (parsed.kind === "error") {
+      setRecovery({ status: "error", message: parsed.message });
+    }
+    if (supabaseClient) {
+      try {
+        const { data } = supabaseClient.auth.onAuthStateChange((event) => {
+          if (event === "PASSWORD_RECOVERY") {
+            setRecovery((prev) => (prev && prev.status === "done" ? prev : { status: "ready" }));
+          }
+        });
+        sub = data?.subscription || null;
+      } catch {}
+    }
+    return () => {
+      cancelled = true;
+      try {
+        sub?.unsubscribe?.();
+      } catch {}
+    };
+  }, []);
+
+  const clearRecoveryUrl = () => {
+    if (Platform.OS !== "web" || typeof window === "undefined" || !window.history) return;
+    try {
+      window.history.replaceState(window.history.state, "", stripAuthParamsFromUrl(window.location.href));
+    } catch {}
+  };
 
   if (!engineRef.current) {
     engineRef.current = createSyncEngine({
@@ -568,6 +624,11 @@ function AppInner() {
       await engineRef.current.signIn(em, pw);
       await refreshSyncMeta(pair.id);
     },
+    async requestPasswordReset(em, redirectTo) {
+      if (!supabaseClient) throw new Error("Sync backend is not configured.");
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(em, { redirectTo });
+      if (error) throw error;
+    },
     async signOut() {
       await engineRef.current.signOut();
       setLastJoinCode(null);
@@ -634,7 +695,7 @@ function AppInner() {
               source={require("./assets/logo-header.png")}
               resizeMode="contain"
               accessibilityLabel="TEA Time"
-              style={{ width: 120, height: 49, flexShrink: 0 }}
+              style={{ width: 129, height: 53, flexShrink: 0 }}
             />
           </Pressable>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -876,6 +937,7 @@ function AppInner() {
                   lastJoinCode,
                 }}
                 syncActions={syncActions}
+                resetRequestKey={peopleResetRequest}
                 onSelect={async (id) => {
                   await persist({ activeId: id });
                   go("home");
@@ -997,6 +1059,32 @@ function AppInner() {
             })}
           </View>
         )}
+
+        <PasswordRecoveryOverlay
+          recovery={recovery}
+          onSubmit={async (pw) => {
+            if (!supabaseClient) throw new Error("Sync backend is not configured.");
+            const { error } = await supabaseClient.auth.updateUser({ password: pw });
+            if (error) throw error;
+            clearRecoveryUrl();
+            setRecovery({ status: "done" });
+            await refreshSyncMeta(latestDataRef.current.activeId);
+          }}
+          onCancel={() => {
+            clearRecoveryUrl();
+            setRecovery(null);
+          }}
+          onDone={() => {
+            clearRecoveryUrl();
+            setRecovery(null);
+          }}
+          onRequestNewLink={() => {
+            clearRecoveryUrl();
+            setRecovery(null);
+            setPeopleResetRequest((n) => n + 1);
+            go("people");
+          }}
+        />
       </SafeAreaView>
     </SafeAreaProvider>
   );
