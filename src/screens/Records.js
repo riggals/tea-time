@@ -1,11 +1,11 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { View, Text, Pressable, Image } from "react-native";
 import { showDialog } from "../dialog";
-import { shareText } from "../platform/share";
 import { C, MONO, SANS, PHASE } from "../theme";
 import { Eyebrow, Display, Body, Btn, Divider } from "../ui";
 import { colorForFeeling } from "../content";
-import { recapText } from "../recap";
+import { recapData } from "../recap";
+import ShareRecapSheet from "../components/ShareRecapSheet";
 import {
   resolveName,
   resolveVowWho,
@@ -109,34 +109,15 @@ export function DetailScreen({
   toggleVow,
   onBringSolo,
 }) {
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareData = useMemo(() => (s ? recapData(s, pairNames) : null), [s, pairNames]);
+
   if (!s) return null;
   const solo = isSoloSession(s);
   const turns = Array.isArray(s.turns) ? s.turns : [];
   const vows = solo ? [] : (Array.isArray(s.vows) ? s.vows : []).filter((v) => v && !isDeleted(v));
 
-  const send = () => {
-    showDialog(
-      "Before you send this recap",
-      "Messages, email, and notes apps store a copy outside TEA Time. Only share if you're comfortable keeping this text in that app.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Continue to share",
-          onPress: async () => {
-            const res = await shareText({
-              message: recapText(s, pairNames),
-              title: "TEA Time — " + (s.topic || "Conversation"),
-            });
-            if (res.method === "clipboard") {
-              showDialog("Copied to clipboard", "Your recap is copied and ready to paste into a message, email, or note.");
-            } else if (!res.ok) {
-              showDialog("Couldn't share right now", res.error || "Try again in a moment.");
-            }
-          },
-        },
-      ]
-    );
-  };
+  const send = () => setShareOpen(true);
 
   return (
     <View style={{ paddingTop: 28 }}>
@@ -376,7 +357,7 @@ export function DetailScreen({
         >
           <Eyebrow color={C.A}>Both of you should have this</Eyebrow>
           <Body style={{ marginTop: 10, marginBottom: 14 }}>
-            Send a plain-text copy so they can reread it tomorrow on their own phone. Note that
+            Send a designed PDF, an image card, or plain text so they can reread it tomorrow on their own phone. Note that
             sending leaves TEA Time and lives in that messaging or email app.
           </Body>
           <Btn tone="quiet" onPress={send}>
@@ -403,6 +384,12 @@ export function DetailScreen({
           )}
         </View>
       )}
+      <ShareRecapSheet
+        visible={shareOpen}
+        kind="session"
+        data={shareData}
+        onClose={() => setShareOpen(false)}
+      />
     </View>
   );
 }

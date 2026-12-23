@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { View, Text, Pressable, Image } from "react-native";
 import { showDialog } from "../dialog";
-import { shareText } from "../platform/share";
 import { C, MONO, SANS, PHASE } from "../theme";
 import { Eyebrow, Display, Body, Btn, Divider } from "../ui";
 import { weeksOf, daysSince } from "../storage";
-import { promisesText } from "../recap";
+import { promisesData } from "../recap";
+import ShareRecapSheet from "../components/ShareRecapSheet";
 import { openVowsFor, keptVowsFor, soloAuthorLabel } from "../domain";
 import { glazeById, cupsFinished, towardNextCup, SESSIONS_PER_CUP } from "../cups";
 import { kindById, pairLabel } from "../relationships";
@@ -100,29 +100,8 @@ export default function Home({
   const finished = cupsFinished(sessions.length);
   const { done, left } = towardNextCup(sessions.length);
 
-  const shareOpenPromises = () => {
-    showDialog(
-      "Before you share",
-      "Sending promises through Messages, email, or another app copies them off this device into that service's storage.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Continue to share",
-          onPress: async () => {
-            const res = await shareText({
-              message: promisesText(sessions, names),
-              title: "TEA Time — Open promises",
-            });
-            if (res.method === "clipboard") {
-              showDialog("Copied to clipboard", "Open promises are copied and ready to paste into a message or note.");
-            } else if (!res.ok) {
-              showDialog("Couldn't share right now", res.error || "Try again in a moment.");
-            }
-          },
-        },
-      ]
-    );
-  };
+  const [shareSheetOpen, setShareSheetOpen] = useState(false);
+  const shareOpenPromises = () => setShareSheetOpen(true);
 
   const confirmDiscardDraft = () =>
     showDialog("Discard unfinished draft?", "This removes your autosaved session draft.", [
@@ -581,6 +560,12 @@ export default function Home({
           Why this exists →
         </Btn>
       </View>
+      <ShareRecapSheet
+        visible={shareSheetOpen}
+        kind="promises"
+        data={shareSheetOpen ? promisesData(sessions, names) : null}
+        onClose={() => setShareSheetOpen(false)}
+      />
     </View>
   );
 }
