@@ -171,8 +171,11 @@ export default function Home({
               onPress={() => go("people")}
               style={({ pressed }) => ({
                 flexDirection: "row",
+                flexWrap: "wrap",
                 alignItems: "center",
                 alignSelf: "flex-start",
+                maxWidth: "100%",
+                flexShrink: 1,
                 minHeight: 44,
                 paddingVertical: 8,
                 paddingHorizontal: 12,
@@ -184,7 +187,7 @@ export default function Home({
                 opacity: pressed ? 0.75 : 1,
               })}
             >
-              <Text style={{ fontFamily: SANS, fontSize: 14.5, fontWeight: "600", color: C.ink }}>
+              <Text style={{ fontFamily: SANS, fontSize: 14.5, fontWeight: "600", color: C.ink, flexShrink: 1 }}>
                 {pairLabel(pair)}
               </Text>
               <Text style={{ fontFamily: MONO, fontSize: 10.5, color: C.soft, marginLeft: 8 }}>

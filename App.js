@@ -9,6 +9,7 @@ import {
   Platform,
   AppState,
   AccessibilityInfo,
+  Image,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -624,26 +625,16 @@ function AppInner() {
               setSessionInitialDraft(null);
               go("home");
             }}
-            accessibilityRole="button"
-            accessibilityLabel="TEA Time home"
-            style={{ minHeight: 44, justifyContent: "center" }}
+            accessibilityRole="header"
+            accessibilityLabel="TEA Time"
+            style={{ minHeight: 44, justifyContent: "center", flexShrink: 0 }}
           >
-            <Text style={{ fontFamily: MONO, fontSize: 11, letterSpacing: 3.2, color: C.ink }}>
-              <Text style={{ color: C.T }}>T</Text> · <Text style={{ color: C.E }}>E</Text> ·{" "}
-              <Text style={{ color: C.A }}>A</Text>
-            </Text>
-            <Text
-              style={{
-                fontFamily: SANS,
-                fontSize: 20,
-                fontWeight: "700",
-                letterSpacing: -0.8,
-                color: C.ink,
-                marginTop: 1,
-              }}
-            >
-              tea time
-            </Text>
+            <Image
+              source={require("./assets/logo-header.png")}
+              resizeMode="contain"
+              accessibilityLabel="TEA Time"
+              style={{ width: 138, height: 32, flexShrink: 0 }}
+            />
           </Pressable>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
           {syncLink && !inSession && (
