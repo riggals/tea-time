@@ -633,7 +633,7 @@ function AppInner() {
               source={require("./assets/logo-header.png")}
               resizeMode="contain"
               accessibilityLabel="TEA Time"
-              style={{ width: 138, height: 32, flexShrink: 0 }}
+              style={{ width: 108, height: 44, flexShrink: 0 }}
             />
           </Pressable>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
