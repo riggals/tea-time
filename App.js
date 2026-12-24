@@ -60,6 +60,10 @@ import Shelf from "./src/screens/Shelf";
 import { HistoryScreen, DetailScreen, PatternsScreen } from "./src/screens/Records";
 import { Btn, Display, Body, Eyebrow } from "./src/ui";
 import PasswordRecoveryOverlay from "./src/components/PasswordRecoveryOverlay";
+import TopicsExplorerSheet from "./src/components/TopicsExplorerSheet";
+import EmotionWheelSheet from "./src/components/EmotionWheelSheet";
+import ActionsExplorerSheet from "./src/components/ActionsExplorerSheet";
+import ManualLogSheet from "./src/components/ManualLogSheet";
 import {
   parseAuthCallbackUrl,
   resolveRecoveryCallback,
@@ -113,6 +117,16 @@ function AppInner() {
   // Password recovery (from a Supabase reset email link). null | {status: "ready"|"error"|"done", message?}
   const [recovery, setRecovery] = useState(null);
   const [peopleResetRequest, setPeopleResetRequest] = useState(0);
+
+  // T / E / A explorer sheets & Manual Quick-Log sheet
+  const [topicsOpen, setTopicsOpen] = useState(false);
+  const [wheelOpen, setWheelOpen] = useState(false);
+  const [wheelReturnToManual, setWheelReturnToManual] = useState(false);
+  const [wheelInitial, setWheelInitial] = useState([]);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualPrefill, setManualPrefill] = useState(null);
+  const [manualExternalEmotions, setManualExternalEmotions] = useState(null);
 
   const scroller = useRef(null);
   const engineRef = useRef(null);
@@ -662,6 +676,45 @@ function AppInner() {
     },
   };
 
+  const saveSharedSession = async (tagged) => {
+    const nextAll = [tagged, ...allSessions];
+    await persist({ sessions: nextAll });
+    if (syncConfigured && syncLink) {
+      await engineRef.current.enqueueSession(pair.id, tagged);
+      runSyncForActive();
+    }
+    const count = sessionsFor(nextAll, pair.id).length;
+    setDetail(tagged);
+    setCupMoment(
+      justFinishedCup(count)
+        ? { count: Math.floor(count / 3), glaze: glazeUnlockedAt(count) }
+        : null
+    );
+    go("detail");
+  };
+
+  const startSessionWithTopic = (topicText) => {
+    setTopicsOpen(false);
+    setSessionInitialDraft({
+      mode: "duo",
+      stage: "topic",
+      topic: topicText,
+      custom: topicText,
+      seedKey: String(Date.now()),
+    });
+    go("session");
+  };
+
+  const openManualLog = (prefill = null) => {
+    setTopicsOpen(false);
+    setActionsOpen(false);
+    setWheelOpen(false);
+    setWheelReturnToManual(false);
+    setManualExternalEmotions(null);
+    setManualPrefill(prefill);
+    setManualOpen(true);
+  };
+
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
@@ -799,12 +852,20 @@ function AppInner() {
                 }}
                 onBringSolo={bringSoloIntoSession}
                 onDeleteSolo={deleteSolo}
+                onOpenTopics={() => setTopicsOpen(true)}
+                onOpenWheel={() => {
+                  setWheelInitial([]);
+                  setWheelReturnToManual(false);
+                  setWheelOpen(true);
+                }}
+                onOpenActions={() => setActionsOpen(true)}
+                onOpenManualLog={() => openManualLog(null)}
               />
             )}
 
             {inSession && (
               <Session
-                key={screen + (sessionInitialDraft?.fromSoloId || "")}
+                key={screen + (sessionInitialDraft?.fromSoloId || "") + (sessionInitialDraft?.seedKey || "")}
                 A={A}
                 B={B}
                 kind={pair.kind}
@@ -835,20 +896,7 @@ function AppInner() {
                     return;
                   }
 
-                  const nextAll = [tagged, ...allSessions];
-                  await persist({ sessions: nextAll });
-                  if (syncConfigured && syncLink) {
-                    await engineRef.current.enqueueSession(pair.id, tagged);
-                    runSyncForActive();
-                  }
-                  const count = sessionsFor(nextAll, pair.id).length;
-                  setDetail(tagged);
-                  setCupMoment(
-                    justFinishedCup(count)
-                      ? { count: Math.floor(count / 3), glaze: glazeUnlockedAt(count) }
-                      : null
-                  );
-                  go("detail");
+                  await saveSharedSession(tagged);
                 }}
                 onQuit={() => {
                   setSessionInitialDraft(null);
@@ -865,6 +913,7 @@ function AppInner() {
                   go("detail");
                 }}
                 remove={removeSession}
+                onOpenManualLog={() => openManualLog(null)}
               />
             )}
 
@@ -1059,6 +1108,61 @@ function AppInner() {
             })}
           </View>
         )}
+
+        <TopicsExplorerSheet
+          visible={topicsOpen}
+          kind={pair.kind}
+          onClose={() => setTopicsOpen(false)}
+          onStartWithTopic={startSessionWithTopic}
+          onQuickLogWithTopic={(t) => openManualLog({ topic: t })}
+        />
+
+                <ActionsExplorerSheet
+          visible={actionsOpen}
+          kind={pair.kind}
+          onClose={() => setActionsOpen(false)}
+          onUseActionInLog={(idea) => openManualLog({ actionA: idea })}
+        />
+
+        <ManualLogSheet
+          visible={manualOpen}
+          pair={pair}
+          A={A}
+          B={B}
+          prefill={manualPrefill}
+          externalEmotions={manualExternalEmotions}
+          onClearExternalEmotions={() => setManualExternalEmotions(null)}
+          onClose={() => setManualOpen(false)}
+          onOpenWheel={(currentFeelings) => {
+            setWheelInitial(Array.isArray(currentFeelings) ? currentFeelings : []);
+            setWheelReturnToManual(true);
+            setWheelOpen(true);
+          }}
+          onSave={async (sessionObj) => {
+            setManualOpen(false);
+            await saveSharedSession({ ...sessionObj, pairId: pair.id });
+          }}
+        />
+
+        <EmotionWheelSheet
+          visible={wheelOpen}
+          initialSelected={wheelInitial}
+          pickingForManual={wheelReturnToManual}
+          onClose={() => {
+            setWheelOpen(false);
+            setWheelReturnToManual(false);
+          }}
+          onUseEmotions={(words) => {
+            setWheelOpen(false);
+            if (wheelReturnToManual) {
+              setWheelReturnToManual(false);
+              setManualExternalEmotions(words);
+            } else {
+              openManualLog({ feelings: words });
+            }
+          }}
+        />
+
 
         <PasswordRecoveryOverlay
           recovery={recovery}

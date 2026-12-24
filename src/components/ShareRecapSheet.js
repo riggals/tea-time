@@ -263,6 +263,73 @@ function PdfMiniature({ data }) {
           </View>
         ))}
 
+      {!promisesList && data.manual ? (
+        <View
+          style={{
+            marginTop: 10,
+            backgroundColor: C.surface,
+            borderRadius: 7,
+            borderWidth: 1,
+            borderColor: C.line,
+            paddingVertical: 9,
+            paddingLeft: 14,
+            paddingRight: 10,
+            overflow: "hidden",
+          }}
+        >
+          <View
+            style={{
+              position: "absolute",
+              left: 2,
+              top: 7,
+              bottom: 7,
+              width: 4,
+              borderRadius: 2,
+              backgroundColor: C.steep,
+            }}
+          />
+          <Text
+            style={{
+              fontFamily: SANS,
+              fontSize: 9.5,
+              fontWeight: "700",
+              letterSpacing: 1.2,
+              color: C.ink,
+              borderBottomWidth: 1,
+              borderBottomColor: C.line,
+              paddingBottom: 4,
+            }}
+          >
+            {data.minutes > 0 ? `OFF-PHONE LOG · ${data.minutes} MIN` : "OFF-PHONE LOG"}
+          </Text>
+          {Array.isArray(data.feelings) && data.feelings.length ? (
+            <>
+              <MiniPill letter="E" label="Emotions" color={C.E} />
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
+                {data.feelings.map((e, j) => (
+                  <View
+                    key={j}
+                    style={{ backgroundColor: C.Ebg, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 2 }}
+                  >
+                    <Text style={{ fontFamily: SANS, fontSize: 10, color: C.E }}>{e}</Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : null}
+          {data.note ? (
+            <Text style={{ fontFamily: serif, fontSize: 12, lineHeight: 16.5, color: C.ink, marginTop: 6 }}>
+              {data.note}
+            </Text>
+          ) : null}
+          {!data.note && !(Array.isArray(data.feelings) && data.feelings.length) ? (
+            <Text style={{ fontFamily: serif, fontSize: 12, fontStyle: "italic", color: C.soft, marginTop: 6 }}>
+              Logged off the phone — the focus stayed on the conversation.
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
       {!promisesList && data.isSolo && data.headline ? (
         <View
           style={{

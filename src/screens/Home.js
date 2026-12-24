@@ -6,7 +6,7 @@ import { Eyebrow, Display, Body, Btn, Divider } from "../ui";
 import { weeksOf, daysSince } from "../storage";
 import { promisesData } from "../recap";
 import ShareRecapSheet from "../components/ShareRecapSheet";
-import { openVowsFor, keptVowsFor, soloAuthorLabel } from "../domain";
+import { openVowsFor, keptVowsFor, soloAuthorLabel, sessionFeelings } from "../domain";
 import { glazeById, cupsFinished, towardNextCup, SESSIONS_PER_CUP } from "../cups";
 import { kindById, pairLabel } from "../relationships";
 
@@ -16,22 +16,28 @@ const TEA_TINT = {
   A: { bg: C.Abg, border: "rgba(31, 126, 79, 0.20)" },
 };
 
-function TeaRow({ letter, question, line }) {
+function TeaRow({ letter, question, line, hint, accessibilityLabel, onPress }) {
   const color = PHASE[letter].color;
   const tint = TEA_TINT[letter];
   return (
-    <View
-      style={{
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || question}
+      onPress={onPress}
+      style={({ pressed, hovered }) => ({
         flexDirection: "row",
         alignItems: "center",
+        minHeight: 68,
         paddingVertical: 12,
         paddingHorizontal: 14,
         marginBottom: 10,
         backgroundColor: tint.bg,
         borderWidth: 1,
-        borderColor: tint.border,
+        borderColor: hovered || pressed ? color : tint.border,
         borderRadius: 14,
-      }}
+        opacity: pressed ? 0.78 : 1,
+        transform: pressed ? [{ scale: 0.99 }] : undefined,
+      })}
     >
       <View
         style={{
@@ -41,22 +47,38 @@ function TeaRow({ letter, question, line }) {
           backgroundColor: color,
           alignItems: "center",
           justifyContent: "center",
-          marginRight: 14,
+          marginRight: 13,
+          flexShrink: 0,
         }}
       >
         <Text style={{ fontFamily: SANS, fontSize: 19, fontWeight: "700", color: "#FFFFFF" }}>
           {letter}
         </Text>
       </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: SANS, fontSize: 16.5, fontWeight: "700", color }}>
+      <View style={{ flex: 1, paddingRight: 8 }}>
+        <Text style={{ fontFamily: SANS, fontSize: 16, fontWeight: "700", color }}>
           {question}
         </Text>
-        <Text style={{ fontFamily: SANS, fontSize: 14.5, lineHeight: 20, color: C.soft, marginTop: 2 }}>
+        <Text style={{ fontFamily: SANS, fontSize: 14, lineHeight: 19.5, color: C.soft, marginTop: 2 }}>
           {line}
         </Text>
       </View>
-    </View>
+      {hint ? (
+        <View style={{ flexShrink: 0, alignItems: "flex-end", justifyContent: "center" }}>
+          <Text
+            style={{
+              fontFamily: MONO,
+              fontSize: 10.5,
+              fontWeight: "700",
+              letterSpacing: 0.5,
+              color,
+            }}
+          >
+            {hint} ›
+          </Text>
+        </View>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -100,6 +122,10 @@ export default function Home({
   onDiscardDraft,
   onBringSolo,
   onDeleteSolo,
+  onOpenTopics,
+  onOpenWheel,
+  onOpenActions,
+  onOpenManualLog,
 }) {
   const [showKept, setShowKept] = useState(false);
   const names = pair?.names || { a: "", b: "" };
@@ -215,16 +241,25 @@ export default function Home({
           letter="T"
           question="What are your Thoughts?"
           line="What happened — and what you decided it meant."
+          hint="TOPICS"
+          accessibilityLabel="Explore Thoughts topics"
+          onPress={onOpenTopics}
         />
         <TeaRow
           letter="E"
           question="What are your Emotions?"
           line="What's underneath that, named out loud."
+          hint="WHEEL"
+          accessibilityLabel="Open interactive Emotion Wheel"
+          onPress={onOpenWheel}
         />
         <TeaRow
           letter="A"
           question="What Actions do you want to take?"
           line="One action for each other. One action you'll take yourself."
+          hint="IDEAS"
+          accessibilityLabel="Explore Actions ideas"
+          onPress={onOpenActions}
         />
       </View>
 
@@ -256,6 +291,27 @@ export default function Home({
           </Btn>
         </View>
       </View>
+      {onOpenManualLog ? (
+        <View style={{ marginTop: -2, marginBottom: 2 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Log an off-phone TEA Time"
+            onPress={onOpenManualLog}
+            style={({ pressed }) => ({
+              alignSelf: "flex-start",
+              minHeight: 40,
+              justifyContent: "center",
+              paddingVertical: 6,
+              paddingHorizontal: 2,
+              opacity: pressed ? 0.65 : 1,
+            })}
+          >
+            <Text style={{ fontFamily: SANS, fontSize: 14.5, fontWeight: "600", color: C.ink }}>
+              Log an off-phone TEA Time →
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {!names.a && (
         <View style={{ marginTop: 4 }}>
@@ -538,12 +594,31 @@ export default function Home({
         <View style={{ marginTop: 30 }}>
           <Eyebrow>Last time</Eyebrow>
           <SectionCard onPress={() => openDetail(last)} style={{ marginTop: 12 }}>
-            <Eyebrow>
-              {new Date(last.date).toLocaleDateString(undefined, {
-                month: "short",
-                day: "numeric",
-              })}
-            </Eyebrow>
+            <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+              <Eyebrow>
+                {new Date(last.date).toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                })}
+              </Eyebrow>
+              {last.manual ? (
+                <Text
+                  style={{
+                    fontFamily: MONO,
+                    fontSize: 9.5,
+                    fontWeight: "700",
+                    letterSpacing: 0.8,
+                    color: C.ink,
+                    backgroundColor: C.seafoam,
+                    paddingVertical: 2,
+                    paddingHorizontal: 7,
+                    borderRadius: 999,
+                  }}
+                >
+                  OFF-PHONE
+                </Text>
+              ) : null}
+            </View>
             <Text
               style={{
                 fontFamily: SANS,
@@ -557,8 +632,7 @@ export default function Home({
               {last.topic}
             </Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 10 }}>
-              {(Array.isArray(last.turns) ? last.turns : [])
-                .flatMap((t) => (Array.isArray(t?.feelings) ? t.feelings : []))
+              {sessionFeelings(last)
                 .slice(0, 6)
                 .map((f, i) => (
                   <Text

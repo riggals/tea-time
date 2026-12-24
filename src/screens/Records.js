@@ -13,12 +13,13 @@ import {
   isDeleted,
   sharedSessions,
   soloAuthorLabel,
+  sessionFeelings,
 } from "../domain";
 
 const shortDate = (ts) =>
   new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
-export function HistoryScreen({ sessions, open, remove }) {
+export function HistoryScreen({ sessions, open, remove, onOpenManualLog }) {
   const list = sharedSessions(sessions);
 
   if (!list.length)
@@ -32,6 +33,11 @@ export function HistoryScreen({ sessions, open, remove }) {
           Finish one TEA time together and it'll be kept here — the Thoughts, Emotions, and
           Actions each of you shared. Private solo prep notes live separately on Today.
         </Body>
+        {onOpenManualLog ? (
+          <View style={{ marginTop: 20 }}>
+            <Btn onPress={onOpenManualLog}>+ Quick log</Btn>
+          </View>
+        ) : null}
       </View>
     );
 
@@ -43,7 +49,14 @@ export function HistoryScreen({ sessions, open, remove }) {
 
   return (
     <View style={{ paddingTop: 34 }}>
-      <Eyebrow>Log</Eyebrow>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Eyebrow>Log</Eyebrow>
+        {onOpenManualLog ? (
+          <Btn small tone="quiet" onPress={onOpenManualLog} accessibilityLabel="Add quick off-phone log">
+            + Quick log
+          </Btn>
+        ) : null}
+      </View>
       <Display style={{ marginTop: 10, marginBottom: 22 }}>
         Everything you've said on purpose.
       </Display>
@@ -89,9 +102,35 @@ export function HistoryScreen({ sessions, open, remove }) {
                 >
                   {s.topic}
                 </Text>
-                <Text style={{ fontFamily: MONO, fontSize: 11, color: C.soft, marginTop: 4 }}>
-                  {`${s.minutes || 1} MIN · ${kept}/${vows.length} KEPT`}
-                </Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 5 }}>
+                  {s.manual ? (
+                    <Text
+                      style={{
+                        fontFamily: MONO,
+                        fontSize: 9.5,
+                        fontWeight: "700",
+                        letterSpacing: 0.7,
+                        color: C.ink,
+                        backgroundColor: C.seafoam,
+                        paddingVertical: 2,
+                        paddingHorizontal: 7,
+                        borderRadius: 999,
+                      }}
+                    >
+                      OFF-PHONE
+                    </Text>
+                  ) : null}
+                  <Text style={{ fontFamily: MONO, fontSize: 11, color: C.soft }}>
+                    {s.manual
+                      ? [
+                          s.minutes > 0 ? `${s.minutes} MIN` : null,
+                          vows.length > 0 ? `${kept}/${vows.length} KEPT` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") || "LOGGED"
+                      : `${s.minutes || 1} MIN · ${kept}/${vows.length} KEPT`}
+                  </Text>
+                </View>
               </Pressable>
               <Pressable
                 onPress={() => confirmDelete(s)}
@@ -196,7 +235,80 @@ export function DetailScreen({
         </View>
       ) : null}
 
-      {turns.map((t, i) => {
+      {!solo && s.manual ? (
+        <View
+          style={{
+            backgroundColor: C.surface,
+            borderWidth: 1,
+            borderColor: C.line,
+            borderLeftWidth: 4,
+            borderLeftColor: C.steep,
+            borderRadius: 14,
+            padding: 16,
+            marginBottom: 24,
+          }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+            <Text
+              style={{
+                fontFamily: MONO,
+                fontSize: 10,
+                fontWeight: "700",
+                letterSpacing: 1.1,
+                color: C.ink,
+                backgroundColor: C.seafoam,
+                paddingVertical: 3,
+                paddingHorizontal: 8,
+                borderRadius: 999,
+              }}
+            >
+              OFF-PHONE LOG
+            </Text>
+            {s.minutes > 0 ? (
+              <Text style={{ fontFamily: MONO, fontSize: 11, color: C.soft }}>
+                {`${s.minutes} MIN`}
+              </Text>
+            ) : null}
+          </View>
+          {Array.isArray(s.feelings) && s.feelings.length > 0 ? (
+            <View style={{ marginBottom: s.note ? 14 : 0 }}>
+              <Eyebrow color={C.E}>Emotions</Eyebrow>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                {s.feelings.map((f, idx) => (
+                  <View
+                    key={f + idx}
+                    style={{
+                      backgroundColor: colorForFeeling(f),
+                      paddingVertical: 4,
+                      paddingHorizontal: 10,
+                      borderRadius: 999,
+                    }}
+                  >
+                    <Text style={{ fontFamily: SANS, fontSize: 13.5, fontWeight: "600", color: "#FFFFFF" }}>
+                      {f}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+          {s.note ? (
+            <View>
+              <Eyebrow color={C.soft}>Takeaway</Eyebrow>
+              <Body color={C.ink} style={{ marginTop: 6 }}>
+                {s.note}
+              </Body>
+            </View>
+          ) : null}
+          {!s.note && !(Array.isArray(s.feelings) && s.feelings.length > 0) ? (
+            <Body color={C.soft} size={15}>
+              Logged off the phone — the focus stayed on the conversation.
+            </Body>
+          ) : null}
+        </View>
+      ) : null}
+
+      {(s.manual ? [] : turns).map((t, i) => {
         const feelings = Array.isArray(t?.feelings) ? t.feelings : [];
         const rows = [
           ["T", t?.thoughts || ""],
@@ -420,11 +532,9 @@ export function PatternsScreen({ sessions, pairNames }) {
   const counts = useMemo(() => {
     const m = {};
     list.forEach((s) =>
-      (Array.isArray(s.turns) ? s.turns : []).forEach((t) =>
-        (Array.isArray(t?.feelings) ? t.feelings : []).forEach((f) => {
-          m[f] = (m[f] || 0) + 1;
-        })
-      )
+      sessionFeelings(s).forEach((f) => {
+        m[f] = (m[f] || 0) + 1;
+      })
     );
     return Object.entries(m)
       .sort((x, y) => y[1] - x[1])

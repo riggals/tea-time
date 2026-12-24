@@ -79,14 +79,27 @@ export function recapData(s, pairNames) {
         .filter(([, txt]) => typeof txt === "string" && txt.trim())
         .map(([displayWho, txt]) => ({ displayWho, text: txt.trim() }));
 
+  const manual = !solo && !!s.manual;
+  const feelings = manual && Array.isArray(s.feelings)
+    ? s.feelings.filter((f) => typeof f === "string" && f.trim()).map((f) => f.trim())
+    : [];
+  const note = manual ? str(s.note) : "";
+  const minutes = typeof s.minutes === "number" && Number.isFinite(s.minutes) && s.minutes > 0
+    ? Math.round(s.minutes)
+    : 0;
+
   return {
     kind: "session",
-    eyebrow: solo ? "TEA TIME — SOLO PREP" : "TEA TIME",
-    title: solo ? "TEA Time — Solo prep" : "TEA Time",
+    eyebrow: solo ? "TEA TIME — SOLO PREP" : manual ? "TEA TIME — OFF-PHONE LOG" : "TEA TIME",
+    title: solo ? "TEA Time — Solo prep" : manual ? "TEA Time (off-phone)" : "TEA Time",
     dateLabel: dateLine(s.date),
     dateStamp: localDateStamp(s.date),
     topic: typeof s.topic === "string" ? s.topic : "",
     isSolo: solo,
+    manual,
+    minutes,
+    feelings,
+    note,
     turns,
     headline: solo ? str(s.headline) : "",
     vows,
@@ -143,6 +156,25 @@ function sessionTextFromData(d) {
     if (t.withYou) L.push("On your side: " + t.withYou);
     L.push("");
   });
+
+  if (d.manual) {
+    if (d.minutes > 0) {
+      L.push("Duration: " + d.minutes + " min");
+      L.push("");
+    }
+    if (Array.isArray(d.feelings) && d.feelings.length) {
+      L.push("Emotions: " + d.feelings.join(", "));
+      L.push("");
+    }
+    if (d.note) {
+      L.push("Takeaway: " + d.note);
+      L.push("");
+    }
+    if (!d.minutes && (!d.feelings || !d.feelings.length) && !d.note && (!d.vows || !d.vows.length)) {
+      L.push("Logged off the phone.");
+      L.push("");
+    }
+  }
 
   if (d.isSolo && d.headline) {
     L.push("IF THEY ONLY HEAR ONE THING");

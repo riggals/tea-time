@@ -162,9 +162,19 @@ export function normalizeSession(s, pair) {
     turns,
     close,
     vows,
+    manual: !!s.manual,
+    feelings: !solo && Array.isArray(s.feelings)
+      ? s.feelings.filter((f) => typeof f === "string" && f.trim()).map((f) => f.trim())
+      : [],
+    note: !solo && typeof s.note === "string" ? s.note : "",
     headline,
     fromSoloId: typeof s.fromSoloId === "string" ? s.fromSoloId : null,
-    minutes: typeof s.minutes === "number" && Number.isFinite(s.minutes) && s.minutes >= 0 ? s.minutes : 1,
+    minutes:
+      typeof s.minutes === "number" && Number.isFinite(s.minutes) && s.minutes >= 0
+        ? s.minutes
+        : s.manual
+        ? 0
+        : 1,
     updatedAt,
     deletedAt: typeof s.deletedAt === "number" ? s.deletedAt : null,
   };
@@ -401,4 +411,124 @@ export function mergeBackupData(current, incoming, mode = "merge") {
 export function soloAuthorLabel(solo, pairNames) {
   if (!solo || !solo.authorSide) return "Private note";
   return resolveName(solo.authorSide, pairNames, solo.names);
+}
+
+/**
+ * Local calendar YYYY-MM-DD (never UTC, so late-evening ET dates never shift back a day).
+ */
+export function localDateInputValue(ts = Date.now()) {
+  const d = typeof ts === "number" && Number.isFinite(ts) ? new Date(ts) : new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/**
+ * Parse a YYYY-MM-DD string in LOCAL time, preserving today's clock time or
+ * anchoring past/future days at 12:00 local noon so DST & UTC conversion never
+ * drift the calendar date backward in Americas timezones.
+ */
+export function parseLocalDateYMD(ymd, referenceTs = Date.now()) {
+  const s = typeof ymd === "string" ? ymd.trim() : "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return { ok: false, error: "Choose a valid date (YYYY-MM-DD)." };
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return { ok: false, error: "Choose a valid calendar date." };
+  }
+  const ref = new Date(referenceTs);
+  const isToday =
+    year === ref.getFullYear() && month === ref.getMonth() + 1 && day === ref.getDate();
+  const dt = isToday
+    ? new Date(year, month - 1, day, ref.getHours(), ref.getMinutes(), ref.getSeconds(), ref.getMilliseconds())
+    : new Date(year, month - 1, day, 12, 0, 0, 0);
+  if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
+    return { ok: false, error: "That calendar date doesn't exist." };
+  }
+  return { ok: true, ts: dt.getTime() };
+}
+
+/**
+ * Unified list of emotions named in any session (guided turns or manual off-phone log).
+ */
+export function sessionFeelings(s) {
+  if (!s) return [];
+  const fromTurns = (Array.isArray(s.turns) ? s.turns : []).flatMap((t) =>
+    Array.isArray(t?.feelings) ? t.feelings : []
+  );
+  const fromManual = Array.isArray(s.feelings) ? s.feelings : [];
+  return [...fromTurns, ...fromManual]
+    .filter((f) => typeof f === "string" && f.trim())
+    .map((f) => f.trim());
+}
+
+/**
+ * Build a validated manual (off-phone) shared TEA Time session.
+ * Uses CSPRNG makeId() for session and promise IDs, never Math.random().
+ */
+export function buildManualSession(input = {}, pair = null, now = Date.now()) {
+  const dateStr = input.dateStr || localDateInputValue(now);
+  const parsed = parseLocalDateYMD(dateStr, now);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+
+  const topicRaw = typeof input.topic === "string" ? input.topic.trim() : "";
+  const topic = topicRaw || "Off-phone TEA Time";
+  const note = typeof input.note === "string" ? input.note.trim() : "";
+  const rawFeelings = Array.isArray(input.feelings) ? input.feelings : [];
+  const feelings = Array.from(
+    new Set(rawFeelings.filter((f) => typeof f === "string" && f.trim()).map((f) => f.trim()))
+  );
+  const rawMin = input.minutes;
+  const minutes =
+    typeof rawMin === "number" && Number.isFinite(rawMin) && rawMin > 0
+      ? Math.round(rawMin)
+      : 0;
+
+  const actionA = typeof input.actionA === "string" ? input.actionA.trim() : "";
+  const actionB = typeof input.actionB === "string" ? input.actionB.trim() : "";
+  const vows = [];
+  if (actionA) {
+    vows.push({
+      id: makeId(),
+      whoSide: "a",
+      done: false,
+      text: actionA,
+      updatedAt: now,
+      deletedAt: null,
+    });
+  }
+  if (actionB) {
+    vows.push({
+      id: makeId(),
+      whoSide: "b",
+      done: false,
+      text: actionB,
+      updatedAt: now,
+      deletedAt: null,
+    });
+  }
+
+  const session = {
+    id: makeId(),
+    pairId: pair?.id || null,
+    date: parsed.ts,
+    topic,
+    mode: "duo",
+    isSolo: false,
+    manual: true,
+    authorSide: null,
+    names: { a: pair?.names?.a || "", b: pair?.names?.b || "" },
+    turns: [],
+    feelings,
+    note,
+    close: { vowA: actionA, vowB: actionB, thanksA: "", thanksB: "" },
+    vows,
+    headline: "",
+    fromSoloId: null,
+    minutes,
+    updatedAt: now,
+    deletedAt: null,
+  };
+  return { ok: true, session };
 }

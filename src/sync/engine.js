@@ -70,6 +70,13 @@ export function encryptSessionRow(keyBytes, spaceId, session) {
     turns: Array.isArray(session.turns) ? session.turns : [],
     close: session.close || { vowA: "", vowB: "", thanksA: "", thanksB: "" },
     fromSoloId: null, // Never leak private solo note IDs to the server
+    ...(session.manual
+      ? {
+          manual: true,
+          feelings: Array.isArray(session.feelings) ? session.feelings : [],
+          note: typeof session.note === "string" ? session.note : "",
+        }
+      : {}),
   };
   return {
     id: session.id,
@@ -121,10 +128,13 @@ export function decryptSessionRow(keyBytes, spaceId, row) {
   return {
     id: row.id,
     date: toMs(row.occurred_at),
-    minutes: row.minutes ?? 1,
+    minutes: row.minutes ?? (body.manual ? 0 : 1),
     topic: body.topic || "",
     mode: "duo",
     isSolo: false,
+    manual: !!body.manual,
+    feelings: body.manual && Array.isArray(body.feelings) ? body.feelings : [],
+    note: body.manual && typeof body.note === "string" ? body.note : "",
     authorSide: null,
     names: body.names || { a: "", b: "" },
     turns: Array.isArray(body.turns) ? body.turns : [],

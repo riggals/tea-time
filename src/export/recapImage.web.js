@@ -241,7 +241,86 @@ function buildBlocks(ctx, d, promisesList) {
   };
 
   if (!promisesList) {
-    (d.turns || []).forEach((t, idx) => {
+    if (d.manual) {
+      const rows = [];
+      const mLabel = d.minutes > 0 ? "OFF-PHONE LOG · " + d.minutes + " MIN" : "OFF-PHONE LOG";
+      rows.push({
+        h: 32,
+        draw: (c, y) => {
+          setFont(c, { size: 12.5, weight: 700 });
+          c.fillStyle = C.ink;
+          fillTracked(c, mLabel, tx, y + 14, 1.8);
+          c.strokeStyle = C.line;
+          c.lineWidth = 1;
+          c.beginPath();
+          c.moveTo(tx, y + 25);
+          c.lineTo(tx + tw, y + 25);
+          c.stroke();
+        },
+      });
+      rows.push(gap(12));
+      const mFeel = Array.isArray(d.feelings) ? d.feelings : [];
+      if (mFeel.length) {
+        rows.push(pill("E", "Emotions", C.E));
+        const chipH = 26;
+        const lines = [];
+        let cur = [];
+        let curW = 0;
+        setFont(ctx, { size: 13.5 });
+        for (const e of mFeel) {
+          const ew = ctx.measureText(e).width;
+          const cw = Math.min(ew + 22, tw);
+          if (cur.length && curW + cw > tw) { lines.push(cur); cur = []; curW = 0; }
+          cur.push({ text: e, w: cw, ew });
+          curW += cw + 8;
+        }
+        if (cur.length) lines.push(cur);
+        lines.forEach((chips) => {
+          rows.push({
+            h: chipH + 7,
+            draw: (c, y) => {
+              let cx = tx;
+              setFont(c, { size: 13.5 });
+              for (const ch of chips) {
+                drawRoundRect(c, cx, y, ch.w, chipH, chipH / 2);
+                c.fillStyle = C.Echip;
+                c.fill();
+                c.fillStyle = C.Edeep;
+                c.textBaseline = "middle";
+                c.fillText(ch.text, cx + (ch.w - ch.ew) / 2, y + chipH / 2 + 0.5);
+                c.textBaseline = "alphabetic";
+                cx += ch.w + 8;
+              }
+            },
+          });
+        });
+        rows.push(gap(8));
+      }
+      if (d.note) {
+        rows.push({
+          h: 22,
+          draw: (c, y) => {
+            setFont(c, { size: 11.5, weight: 700 });
+            c.fillStyle = C.soft;
+            fillTracked(c, "TAKEAWAY", tx, y + 12, 1.8);
+          },
+        });
+        rows.push(...paragraph(d.note, { family: SERIF, size: 18 }, C.ink, 26));
+      }
+      if (!mFeel.length && !d.note) {
+        rows.push(
+          ...paragraph(
+            "Logged off the phone — the focus stayed on the conversation.",
+            { family: SERIF, size: 17, italic: true },
+            C.soft,
+            24
+          )
+        );
+      }
+      while (rows.length && !rows[rows.length - 1].draw) rows.pop();
+      blocks.push(panelBlock(rows, panel(C.surface, C.line, C.steep), 24));
+    }
+    (d.manual ? [] : d.turns || []).forEach((t, idx) => {
       const rows = [];
       rows.push({
         h: 30,

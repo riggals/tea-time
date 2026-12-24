@@ -811,6 +811,99 @@ function sectionHeading(state, text, color, keepWith = 40) {
   state.y += h;
 }
 
+
+function manualRows(d, textX, textW) {
+  const rows = [];
+  const label = d.minutes > 0 ? "OFF-PHONE LOG · " + d.minutes + " MIN" : "OFF-PHONE LOG";
+  rows.push({
+    h: 22,
+    kind: "speaker",
+    draw: (doc, y) => {
+      doc.text(toWinAnsi(label), textX, y + 11, FONTS.sansBold, 9.5, C.ink, 1.5);
+      doc.line(textX, y + 18, textX + textW, y + 18, C.line, 0.6);
+    },
+  });
+  rows.push({ h: 8, kind: "gap" });
+
+  const feelings = Array.isArray(d.feelings) ? d.feelings : [];
+  if (feelings.length) {
+    rows.push({
+      h: 21,
+      kind: "pill",
+      draw: (doc, y) => labelPill(doc, "E", "Emotions", textX, y, C.E),
+    });
+    const chipFont = FONTS.sans;
+    const chipSize = 9.5;
+    const padX = 8;
+    const chipH = 17;
+    const gapX = 6;
+    const gapY = 5;
+    let lineChips = [];
+    let lineW = 0;
+    const flush = () => {
+      if (!lineChips.length) return;
+      const chips = lineChips;
+      rows.push({
+        h: chipH + gapY,
+        kind: "chips",
+        draw: (doc, y) => {
+          let cx = textX;
+          for (const c of chips) {
+            doc.roundRect(cx, y, c.w, chipH, chipH / 2, { fill: C.Echip });
+            doc.text(c.bytes, cx + (c.w - c.tw) / 2, y + 12, chipFont, chipSize, C.Edeep);
+            cx += c.w + gapX;
+          }
+        },
+      });
+      lineChips = [];
+      lineW = 0;
+    };
+    for (const emo of feelings) {
+      const bytes = toWinAnsi(emo);
+      const tw = bytesWidth(bytes, chipFont, chipSize);
+      const w = Math.min(tw + padX * 2, textW);
+      if (lineChips.length && lineW + w > textW) flush();
+      lineChips.push({ bytes, tw, w });
+      lineW += w + gapX;
+    }
+    flush();
+    rows.push({ h: 8, kind: "gap" });
+  }
+
+  if (d.note) {
+    rows.push({
+      h: 16,
+      kind: "pill",
+      draw: (doc, y) => doc.text(toWinAnsi("TAKEAWAY"), textX, y + 10.5, FONTS.sansBold, 8.5, C.soft, 1.4),
+    });
+    wrapBytes(toWinAnsi(d.note), FONTS.serif, BODY_SIZE, textW).forEach((ln) => {
+      rows.push({
+        h: BODY_LEAD,
+        kind: "text",
+        draw: (doc, y) => doc.text(ln, textX, y + BODY_SIZE + 1, FONTS.serif, BODY_SIZE, C.ink),
+      });
+    });
+    rows.push({ h: 6, kind: "gap" });
+  }
+
+  if (!feelings.length && !d.note) {
+    wrapBytes(
+      toWinAnsi("Logged off the phone — the focus stayed on the conversation."),
+      FONTS.serifItalic,
+      BODY_SIZE,
+      textW
+    ).forEach((ln) => {
+      rows.push({
+        h: BODY_LEAD,
+        kind: "text",
+        draw: (doc, y) => doc.text(ln, textX, y + BODY_SIZE + 1, FONTS.serifItalic, BODY_SIZE, C.soft),
+      });
+    });
+  }
+
+  return rows;
+}
+
 function promiseRows(vows, { showContext }) {
   const textX = MX + CARD_PAD_X + 4;
   const boxSize = 11;
@@ -963,11 +1056,15 @@ function renderDocument(d, { promisesList = false } = {}) {
     const turns = Array.isArray(d.turns) ? d.turns : [];
     const textX = MX + CARD_PAD_X + 2;
     const textW = CONTENT_W - CARD_PAD_X * 2 - 6;
-    turns.forEach((t, idx) => {
-      if (idx > 0) state.y += 12;
-      const stripe = d.isSolo ? C.warn : idx % 2 === 0 ? C.steep : C.T;
-      flowCard(state, turnRows(t, textX, textW), stripe, { solo: !!d.isSolo }, { minRows: 4 });
-    });
+    if (d.manual) {
+      flowCard(state, manualRows(d, textX, textW), C.steep, {}, { minRows: 2 });
+    } else {
+      turns.forEach((t, idx) => {
+        if (idx > 0) state.y += 12;
+        const stripe = d.isSolo ? C.warn : idx % 2 === 0 ? C.steep : C.T;
+        flowCard(state, turnRows(t, textX, textW), stripe, { solo: !!d.isSolo }, { minRows: 4 });
+      });
+    }
 
     if (d.isSolo && d.headline) {
       state.y += 14;
