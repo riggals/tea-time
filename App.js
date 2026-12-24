@@ -122,6 +122,7 @@ function AppInner() {
   const [topicsOpen, setTopicsOpen] = useState(false);
   const [wheelOpen, setWheelOpen] = useState(false);
   const [wheelReturnToManual, setWheelReturnToManual] = useState(false);
+  const [wheelTargetSide, setWheelTargetSide] = useState("a");
   const [wheelInitial, setWheelInitial] = useState([]);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
@@ -855,6 +856,7 @@ function AppInner() {
                 onOpenTopics={() => setTopicsOpen(true)}
                 onOpenWheel={() => {
                   setWheelInitial([]);
+                  setWheelTargetSide("a");
                   setWheelReturnToManual(false);
                   setWheelOpen(true);
                 }}
@@ -1133,7 +1135,8 @@ function AppInner() {
           externalEmotions={manualExternalEmotions}
           onClearExternalEmotions={() => setManualExternalEmotions(null)}
           onClose={() => setManualOpen(false)}
-          onOpenWheel={(currentFeelings) => {
+          onOpenWheel={(side, currentFeelings) => {
+            setWheelTargetSide(side === "b" ? "b" : "a");
             setWheelInitial(Array.isArray(currentFeelings) ? currentFeelings : []);
             setWheelReturnToManual(true);
             setWheelOpen(true);
@@ -1148,17 +1151,20 @@ function AppInner() {
           visible={wheelOpen}
           initialSelected={wheelInitial}
           pickingForManual={wheelReturnToManual}
+          targetSide={wheelTargetSide}
+          personNames={{ a: A, b: B }}
           onClose={() => {
             setWheelOpen(false);
             setWheelReturnToManual(false);
           }}
-          onUseEmotions={(words) => {
+          onUseEmotions={(words, chosenSide) => {
+            const target = chosenSide === "b" ? "b" : "a";
             setWheelOpen(false);
             if (wheelReturnToManual) {
               setWheelReturnToManual(false);
-              setManualExternalEmotions(words);
+              setManualExternalEmotions({ side: target, words });
             } else {
-              openManualLog({ feelings: words });
+              openManualLog(target === "b" ? { feelingsB: words } : { feelingsA: words });
             }
           }}
         />

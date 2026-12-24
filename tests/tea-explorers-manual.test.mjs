@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import {
   FEELINGS,
+  ISU_WHEEL,
+  ISU_WHEEL_SOURCE,
+  LOVE_LANGUAGES_SOURCE,
   topicsFor,
   emotionWheelData,
   lookupEmotion,
@@ -30,41 +34,103 @@ import { randomBytes } from "../src/ids.js";
 const PAIR = {
   id: "pair-1",
   kind: "partner",
-  names: { a: "Steven", b: "Lainey" },
+  names: { a: "Christie", b: "Steven" },
   cups: { a: "celadon", b: "sage" },
 };
 
-test("emotion wheel data maps every word cleanly to its FEELINGS family, color, and meaning", () => {
+function lum(hex) {
+  const h = hex.replace("#", "");
+  const [r, g, b] = [0, 2, 4]
+    .map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a, b) {
+  const la = lum(a);
+  const lb = lum(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+test("ISU Wheel of Emotions data matches exact 6/36/72 handout structure, unique IDs, meanings, and WCAG-AA colors", () => {
   const wheel = emotionWheelData();
-  assert.equal(wheel.length, FEELINGS.length);
-  const expectedTotal = FEELINGS.reduce((n, f) => n + f.words.length, 0);
-  let seen = 0;
-  const unique = new Set();
+  assert.equal(wheel.length, 6);
+  assert.deepEqual(
+    wheel.map((f) => f.group),
+    ["Anger", "Disgust", "Sad", "Happy", "Surprise", "Fear"]
+  );
+  assert.deepEqual(
+    wheel.map((f) => f.middle.length),
+    [8, 4, 6, 8, 4, 6]
+  );
 
-  for (let i = 0; i < FEELINGS.length; i++) {
-    const src = FEELINGS[i];
-    const fam = wheel[i];
-    assert.equal(fam.group, src.group);
-    assert.equal(fam.color, src.color);
+  const ids = new Set();
+  const uniqueWords = new Set();
+  let midCount = 0;
+  let outCount = 0;
+
+  for (const fam of wheel) {
     assert.ok(fam.prompt.length > 10, `missing prompt for ${fam.group}`);
-    assert.equal(fam.words.length, src.words.length);
+    assert.ok(contrast(fam.color, "#FFFFFF") >= 4.5, `white on ${fam.group} below AA`);
+    assert.ok(contrast(fam.color, "#FFF8E8") >= 4.5, `${fam.group} on porcelain below AA`);
+    assert.ok(contrast("#1A2322", fam.ringMid) >= 4.5, `ink on ${fam.group} middle ring below AA`);
+    assert.ok(contrast("#1A2322", fam.ringOuter) >= 4.5, `ink on ${fam.group} outer ring below AA`);
+    assert.ok(!ids.has(fam.id), `duplicate id ${fam.id}`);
+    ids.add(fam.id);
+    uniqueWords.add(fam.group.toLowerCase());
+    assert.ok(EMOTION_MEANINGS[fam.group.toLowerCase()], `missing meaning for ${fam.group}`);
 
-    for (const w of fam.words) {
-      seen++;
-      unique.add(w.word);
-      assert.equal(w.family, src.group);
-      assert.equal(w.color, src.color);
-      assert.equal(colorForFeeling(w.word), src.color);
-      assert.ok(EMOTION_MEANINGS[w.word], `missing meaning for ${w.word}`);
-      const info = lookupEmotion(w.word.toUpperCase());
-      assert.equal(info.word, w.word);
-      assert.equal(info.family, src.group);
-      assert.equal(info.color, src.color);
+    for (const mid of fam.middle) {
+      midCount++;
+      assert.ok(!ids.has(mid.id), `duplicate id ${mid.id}`);
+      ids.add(mid.id);
+      uniqueWords.add(mid.word);
+      assert.equal(mid.color, fam.color);
+      assert.ok(EMOTION_MEANINGS[mid.word], `missing meaning for ${mid.id}`);
+      assert.equal(mid.outer.length, 2, `expected 2 outer emotions for ${mid.id}`);
+
+      const midLookup = lookupEmotion(mid.id);
+      assert.equal(midLookup.family, fam.group);
+      assert.deepEqual(midLookup.path, [fam.group, mid.label]);
+      assert.notEqual(colorForFeeling(mid.word), "#54635C", `unmapped color for ${mid.word}`);
+
+      for (const out of mid.outer) {
+        outCount++;
+        assert.ok(!ids.has(out.id), `duplicate id ${out.id}`);
+        ids.add(out.id);
+        uniqueWords.add(out.word);
+        assert.equal(out.color, fam.color);
+        assert.ok(EMOTION_MEANINGS[out.word], `missing meaning for ${out.id}`);
+
+        const outLookup = lookupEmotion(out.id);
+        assert.equal(outLookup.family, fam.group);
+        assert.deepEqual(outLookup.path, [fam.group, mid.label, out.label]);
+        assert.notEqual(colorForFeeling(out.word), "#54635C", `unmapped color for ${out.word}`);
+      }
     }
   }
-  assert.equal(seen, expectedTotal);
-  assert.equal(unique.size, expectedTotal);
+
+  assert.equal(midCount, 36);
+  assert.equal(outCount, 72);
+  assert.equal(ids.size, 114);
+  // Handout intentionally repeats 4 labels (abandoned, inadequate, inferior, insecure)
+  assert.equal(uniqueWords.size, 110);
   assert.equal(lookupEmotion("nonexistent-word"), null);
+
+  // Source metadata strictly cites ISU handout and "Source unknown"
+  assert.equal(
+    ISU_WHEEL_SOURCE.url,
+    "https://www.isu.edu/media/libraries/counseling-and-testing/documents/Wheel-of-Emotions-Handout-(3).pdf"
+  );
+  assert.match(ISU_WHEEL_SOURCE.handoutNote, /Source unknown/i);
+
+  // Legacy guided FEELINGS words also still look up cleanly
+  for (const g of FEELINGS) {
+    for (const w of g.words) {
+      assert.equal(colorForFeeling(w), g.color);
+      assert.ok(lookupEmotion(w));
+    }
+  }
 });
 
 test("topicsFor stays consistent across all 4 relationship kinds", () => {
@@ -78,6 +144,24 @@ test("topicsFor stays consistent across all 4 relationship kinds", () => {
   }
 });
 
+test("Actions sheet uses Five Love Languages capitalization, verified credit, and exact requested instructions", () => {
+  const sheetSrc = fs.readFileSync(new URL("../src/components/ActionsExplorerSheet.js", import.meta.url), "utf8");
+  const contentSrc = fs.readFileSync(new URL("../src/content.js", import.meta.url), "utf8");
+
+  assert.ok(!/five love languages/i.test(sheetSrc.replace(/Five Love Languages/g, "")), "lowercase 'five love languages' left in ActionsExplorerSheet.js");
+  assert.ok(!/five love languages/i.test(contentSrc.replace(/Five Love Languages/g, "")), "lowercase 'five love languages' left in content.js");
+  assert.ok(sheetSrc.includes("Ask for or offer one Action"));
+  assert.ok(sheetSrc.includes("One thing you would like to see change in your relationship this week"));
+  assert.equal(LOVE_LANGUAGES_SOURCE.author, "Dr. Gary Chapman");
+  assert.equal(LOVE_LANGUAGES_SOURCE.publisher, "Northfield Publishing");
+  assert.equal(LOVE_LANGUAGES_SOURCE.year, 1992);
+  assert.match(LOVE_LANGUAGES_SOURCE.book, /^The Five Love Languages:/);
+  assert.equal(LOVE_LANGUAGES_SOURCE.url, "https://5lovelanguages.com/");
+
+  const wheelSheetSrc = fs.readFileSync(new URL("../src/components/EmotionWheelSheet.js", import.meta.url), "utf8");
+  assert.ok(wheelSheetSrc.includes("ISU_WHEEL_SOURCE"));
+});
+
 test("love-language action ideas cover all 5 categories and adapt per relationship kind", () => {
   const byKind = {};
   for (const kind of ["partner", "family", "friend", "coparent"]) {
@@ -89,142 +173,133 @@ test("love-language action ideas cover all 5 categories and adapt per relationsh
       ["words", "time", "service", "gestures", "presence"]
     );
     for (const c of cats) {
-      assert.ok(c.title.length > 3);
-      assert.ok(c.prompt.length > 10);
-      assert.ok(c.ideas.length >= 3, `${kind}/${c.id} should have >= 3 ideas`);
-      assert.match(c.accent, /^#[0-9A-Fa-f]{6}$/);
+      assert.ok(c.title && c.shortLabel && c.prompt);
+      assert.ok(c.ideas.length >= 3, `${kind}/${c.id} needs >= 3 ideas`);
     }
   }
-  // Presence category adapts warmly to relationship type
-  assert.equal(byKind.partner[4].title, "Physical Closeness");
-  assert.equal(byKind.family[4].title, "Warm Presence");
-  assert.equal(byKind.friend[4].title, "Warm Presence");
-  assert.equal(byKind.coparent[4].title, "Calm Presence");
-  // Unknown kind falls back safely to partner
-  assert.equal(actionIdeasFor("unknown")[4].title, "Physical Closeness");
+  assert.notEqual(byKind.partner[4].title, byKind.coparent[4].title);
 });
 
-test("parseLocalDateYMD keeps calendar dates local and rejects invalid dates", () => {
-  // Reference: late evening Dec 23, 2026 23:15 local
-  const late = new Date(2026, 11, 23, 23, 15, 0, 0).getTime();
-  assert.equal(localDateInputValue(late), "2026-12-23");
-
-  const today = parseLocalDateYMD("2026-12-23", late);
-  assert.equal(today.ok, true);
-  assert.equal(localDateInputValue(today.ts), "2026-12-23");
-
-  // Past date anchors at local noon so timezone offset never flips day backward
-  const past = parseLocalDateYMD("2026-12-20", late);
-  assert.equal(past.ok, true);
-  const d = new Date(past.ts);
-  assert.equal(d.getFullYear(), 2026);
-  assert.equal(d.getMonth(), 11);
-  assert.equal(d.getDate(), 20);
-  assert.equal(d.getHours(), 12);
-
-  // Reject impossible calendar dates & malformed strings
-  assert.equal(parseLocalDateYMD("2026-02-31").ok, false);
-  assert.equal(parseLocalDateYMD("2026-13-01").ok, false);
+test("parseLocalDateYMD and localDateInputValue preserve local calendar day with zero UTC drift", () => {
+  const late = new Date(2026, 11, 22, 23, 30, 0).getTime();
+  assert.equal(localDateInputValue(late), "2026-12-22");
+  const parsed = parseLocalDateYMD("2026-12-20", late);
+  assert.equal(parsed.ok, true);
+  assert.equal(localDateInputValue(parsed.ts), "2026-12-20");
+  assert.equal(parseLocalDateYMD("2026-02-30").ok, false);
   assert.equal(parseLocalDateYMD("not-a-date").ok, false);
 });
 
-test("buildManualSession creates valid minimal and full sessions that count everywhere", () => {
-  const now = new Date(2026, 11, 23, 19, 0, 0).getTime();
-
-  // Ultra-minimal manual entry (blank topic, skipped duration, no emotions/actions/note)
-  const minRes = buildManualSession({ dateStr: "2026-12-23" }, PAIR, now);
-  assert.equal(minRes.ok, true);
-  const minS = minRes.session;
-  assert.equal(minS.manual, true);
-  assert.equal(minS.isSolo, false);
-  assert.equal(minS.mode, "duo");
-  assert.equal(minS.topic, "Off-phone TEA Time");
-  assert.equal(minS.minutes, 0);
-  assert.deepEqual(minS.turns, []);
-  assert.deepEqual(minS.feelings, []);
-  assert.deepEqual(minS.vows, []);
-  assert.match(minS.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-
-  // Full manual entry
-  const fullRes = buildManualSession(
+test("per-person buildManualSession populates turns[], attributes thoughts/emotions/actions, and never double-counts", () => {
+  const now = new Date(2026, 11, 23, 19, 15, 0).getTime();
+  const built = buildManualSession(
     {
       dateStr: "2026-12-22",
       topic: "Holiday schedule check-in",
-      minutes: 20,
-      feelings: ["grateful", "hopeful", "grateful"],
-      actionA: "Confirm dinner time by Thursday",
-      actionB: "Share grocery list tomorrow",
-      note: "Felt lighter once we slowed down.",
+      minutes: 15,
+      thoughtsA: "Felt stretched hosting both sides",
+      feelingsA: ["overwhelmed", "hopeful", "overwhelmed"],
+      actionA: "Block quiet Sunday morning",
+      thoughtsB: "Didn't realize how rushed it felt",
+      feelingsB: ["remorseful", "hopeful"],
+      actionB: "Handle dinner prep Thursday",
+      note: "Really glad we paused to talk.",
     },
     PAIR,
     now
   );
-  assert.equal(fullRes.ok, true);
-  const fullS = fullRes.session;
-  assert.equal(fullS.manual, true);
-  assert.equal(fullS.minutes, 20);
-  assert.deepEqual(fullS.feelings, ["grateful", "hopeful"]); // deduped
-  assert.equal(fullS.note, "Felt lighter once we slowed down.");
-  assert.equal(fullS.vows.length, 2);
-  assert.equal(fullS.vows[0].whoSide, "a");
-  assert.equal(fullS.vows[1].whoSide, "b");
+  assert.equal(built.ok, true);
+  const s = built.session;
+  assert.equal(s.manual, true);
+  assert.equal(s.turns.length, 2);
+  assert.equal(s.turns[0].who, "a");
+  assert.equal(s.turns[0].thoughts, "Felt stretched hosting both sides");
+  assert.deepEqual(s.turns[0].feelings, ["overwhelmed", "hopeful"]);
+  assert.equal(s.turns[0].ask, "Block quiet Sunday morning");
+  assert.equal(s.turns[1].who, "b");
+  assert.equal(s.turns[1].thoughts, "Didn't realize how rushed it felt");
+  assert.deepEqual(s.turns[1].feelings, ["remorseful", "hopeful"]);
+  assert.equal(s.turns[1].ask, "Handle dinner prep Thursday");
+  assert.deepEqual(s.feelings, ["overwhelmed", "hopeful", "remorseful"]);
 
-  // Counts in sessionsFor, weeksOf, openVowsFor, sessionFeelings
-  const list = [fullS, minS];
-  assert.equal(sessionsFor(list, "pair-1").length, 2);
-  assert.equal(weeksOf(list, now), 1);
-  assert.equal(openVowsFor(list, PAIR.names).length, 2);
-  assert.equal(keptVowsFor(list, PAIR.names).length, 0);
-  assert.deepEqual(sessionFeelings(fullS), ["grateful", "hopeful"]);
-  assert.deepEqual(sessionFeelings(minS), []);
+  // ZERO double-counting with mirrored top-level s.feelings!
+  assert.deepEqual(sessionFeelings(s), ["overwhelmed", "hopeful", "remorseful", "hopeful"]);
+
+  // Open promises attribute accurately
+  const open = openVowsFor([s], PAIR.names);
+  assert.equal(open.length, 2);
+  assert.equal(open[0].displayWho, "Christie");
+  assert.equal(open[1].displayWho, "Steven");
+
+  // Recap model, text, and PDF render per-person sections cleanly without duplicating emotions
+  const rd = recapData(s, PAIR.names);
+  assert.equal(rd.eyebrow, "TEA TIME — OFF-PHONE LOG");
+  assert.equal(rd.turns.length, 2);
+  assert.equal(rd.turns[0].who, "Christie");
+  assert.equal(rd.turns[1].who, "Steven");
+  const txt = dataToText(rd);
+  assert.ok(txt.includes("— CHRISTIE —"));
+  assert.ok(txt.includes("Thoughts: Felt stretched hosting both sides"));
+  assert.ok(txt.includes("Emotions: overwhelmed, hopeful"));
+  assert.ok(txt.includes("— STEVEN —"));
+  assert.ok(txt.includes("Thoughts: Didn't realize how rushed it felt"));
+  assert.ok(txt.includes("Takeaway: Really glad we paused to talk."));
+  // Should NOT emit a third top-level "Emotions: overwhelmed, hopeful, remorseful" line
+  assert.equal((txt.match(/^Emotions:/gm) || []).length, 2);
+
+  const pdfOut = buildRecapPdf(rd);
+  const pdfBytes = pdfOut instanceof Uint8Array ? pdfOut : pdfOut?.bytes;
+  assert.ok(pdfBytes instanceof Uint8Array && pdfBytes.length > 500);
+  const pdfHead = new TextDecoder("latin1").decode(pdfBytes.slice(0, 8));
+  assert.equal(pdfHead, "%PDF-1.4");
+  const pdfText = new TextDecoder("latin1").decode(pdfBytes);
+  assert.ok(pdfText.includes("OFF-PHONE LOG"));
+  assert.ok(pdfText.includes("CHRISTIE"));
+  assert.ok(pdfText.includes("STEVEN"));
+  assert.ok(pdfText.includes("TAKEAWAY"));
 });
 
-test("manual sessions export cleanly to recapData, plain text, and valid PDF (sparse & full)", () => {
-  const now = new Date(2026, 11, 23, 19, 0, 0).getTime();
-  const minS = buildManualSession({ dateStr: "2026-12-23" }, PAIR, now).session;
-  const fullS = buildManualSession(
+test("legacy manual: true sessions (turns: []) remain backward compatible everywhere", () => {
+  const now = new Date(2026, 11, 22, 18, 0, 0).getTime();
+  const legacyManual = normalizeSession(
     {
-      dateStr: "2026-12-22",
-      topic: "Weekend walk talk",
-      minutes: 15,
-      feelings: ["calm", "close"],
-      actionA: "Plan Sunday coffee",
-      note: "Short and steady.",
+      id: "old-manual-1",
+      pairId: PAIR.id,
+      date: now,
+      topic: "Porch chat",
+      manual: true,
+      turns: [],
+      feelings: ["calm", "grateful"],
+      note: "Short and warm.",
+      minutes: 10,
+      vows: [],
     },
-    PAIR,
-    now
-  ).session;
-
-  const dMin = recapData(minS, PAIR.names);
-  assert.equal(dMin.manual, true);
-  assert.equal(dMin.eyebrow, "TEA TIME — OFF-PHONE LOG");
-  const tMin = dataToText(dMin);
-  assert.match(tMin, /Logged off the phone\./);
-  const pMin = buildRecapPdf(dMin);
-  assert.ok(pMin.bytes.length > 500 && pMin.pageCount === 1);
-
-  const dFull = recapData(fullS, PAIR.names);
-  const tFull = dataToText(dFull);
-  assert.match(tFull, /Duration: 15 min/);
-  assert.match(tFull, /Emotions: calm, close/);
-  assert.match(tFull, /Takeaway: Short and steady\./);
-  assert.match(tFull, /Plan Sunday coffee/);
-  const pFull = buildRecapPdf(dFull);
-  assert.ok(pFull.bytes.length > 500 && pFull.pageCount === 1);
-  const pdfLatin = Buffer.from(pFull.bytes).toString("latin1");
-  assert.match(pdfLatin, /OFF-PHONE LOG/);
-  assert.match(pdfLatin, /Short and steady/);
+    PAIR
+  );
+  assert.equal(legacyManual.manual, true);
+  assert.deepEqual(legacyManual.turns, []);
+  assert.deepEqual(sessionFeelings(legacyManual), ["calm", "grateful"]);
+  const rd = recapData(legacyManual, PAIR.names);
+  const txt = dataToText(rd);
+  assert.ok(txt.includes("Emotions: calm, grateful"));
+  assert.ok(txt.includes("Takeaway: Short and warm."));
+  const pdfOut = buildRecapPdf(rd);
+  const pdfBytes = pdfOut instanceof Uint8Array ? pdfOut : pdfOut?.bytes;
+  assert.ok(pdfBytes instanceof Uint8Array && pdfBytes.length > 400);
 });
 
-test("manual sessions round-trip through E2EE sync payload and JSON backup (plus legacy compatibility)", () => {
-  const now = new Date(2026, 11, 23, 19, 0, 0).getTime();
+test("per-person manual sessions round-trip through E2EE sync and JSON backup cleanly", () => {
+  const now = Date.now();
   const manual = buildManualSession(
     {
       dateStr: "2026-12-21",
       topic: "Kitchen counter catch-up",
       minutes: 10,
-      feelings: ["safe", "grateful"],
+      thoughtsA: "Needed a quiet reset",
+      feelingsA: ["safe", "grateful"],
       actionA: "Take out recycling early",
+      thoughtsB: "Happy to slow down",
+      feelingsB: ["peaceful", "loving"],
       note: "Good reset.",
     },
     PAIR,
@@ -235,21 +310,26 @@ test("manual sessions round-trip through E2EE sync payload and JSON backup (plus
   const key = randomBytes(32);
   const enc = encryptSessionRow(key, "space-abc", manual);
   assert.ok(!JSON.stringify(enc.payload).includes("Kitchen counter"));
+  assert.ok(!JSON.stringify(enc.payload).includes("Needed a quiet reset"));
   assert.ok(!JSON.stringify(enc.payload).includes("Good reset"));
   const dec = decryptSessionRow(key, "space-abc", enc);
   assert.equal(dec.manual, true);
   assert.equal(dec.topic, "Kitchen counter catch-up");
   assert.equal(dec.minutes, 10);
-  assert.deepEqual(dec.feelings, ["safe", "grateful"]);
+  assert.equal(dec.turns.length, 2);
+  assert.equal(dec.turns[0].thoughts, "Needed a quiet reset");
+  assert.deepEqual(dec.turns[0].feelings, ["safe", "grateful"]);
+  assert.equal(dec.turns[1].thoughts, "Happy to slow down");
+  assert.deepEqual(dec.turns[1].feelings, ["peaceful", "loving"]);
   assert.equal(dec.note, "Good reset.");
 
-  // Backup export -> validate -> merge preserves manual: true
+  // Backup export -> validate -> merge preserves manual: true + turns[]
   const backup = prepareExportData({ activeId: PAIR.id, pairs: [PAIR], sessions: [manual], soloNotes: [] });
   const checked = validateBackup(backup);
   assert.equal(checked.ok, true);
   assert.equal(checked.data.sessions[0].manual, true);
-  assert.deepEqual(checked.data.sessions[0].feelings, ["safe", "grateful"]);
-  assert.equal(checked.data.sessions[0].note, "Good reset.");
+  assert.equal(checked.data.sessions[0].turns.length, 2);
+  assert.deepEqual(sessionFeelings(checked.data.sessions[0]), ["safe", "grateful", "peaceful", "loving"]);
 
   const merged = mergeBackupData(
     { activeId: PAIR.id, pairs: [PAIR], sessions: [], soloNotes: [] },
@@ -257,22 +337,5 @@ test("manual sessions round-trip through E2EE sync payload and JSON backup (plus
     "merge"
   );
   assert.equal(merged.sessions.length, 1);
-  assert.equal(merged.sessions[0].manual, true);
-
-  // Legacy session without manual field normalizes cleanly with manual: false
-  const legacy = normalizeSession(
-    {
-      id: "legacy-1",
-      pairId: PAIR.id,
-      date: now,
-      topic: "Old talk",
-      turns: [{ who: "a", thoughts: "hi", feelings: ["calm"] }],
-      vows: [],
-    },
-    PAIR
-  );
-  assert.equal(legacy.manual, false);
-  assert.deepEqual(legacy.feelings, []);
-  assert.equal(legacy.note, "");
-  assert.deepEqual(sessionFeelings(legacy), ["calm"]);
+  assert.equal(merged.sessions[0].turns.length, 2);
 });

@@ -263,7 +263,23 @@ function PdfMiniature({ data }) {
           </View>
         ))}
 
-      {!promisesList && data.manual ? (
+      {!promisesList && data.manual && data.turns && data.turns.length > 0 ? (
+        <View style={{ marginTop: 8 }}>
+          {data.minutes > 0 ? (
+            <Text style={{ fontFamily: SANS, fontSize: 9, fontWeight: "700", letterSpacing: 1.1, color: C.soft, marginBottom: 4 }}>
+              {`DURATION · ${data.minutes} MIN`}
+            </Text>
+          ) : null}
+          {data.note ? (
+            <View style={{ backgroundColor: C.porcelain, borderWidth: 1, borderColor: C.line, borderRadius: 7, padding: 8 }}>
+              <Text style={{ fontFamily: SANS, fontSize: 8.5, fontWeight: "700", letterSpacing: 1.1, color: C.soft }}>TAKEAWAY</Text>
+              <Text style={{ fontFamily: serif, fontSize: 11.5, lineHeight: 16, color: C.ink, marginTop: 3 }}>{data.note}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {!promisesList && data.manual && !(data.turns && data.turns.length > 0) ? (
         <View
           style={{
             marginTop: 10,

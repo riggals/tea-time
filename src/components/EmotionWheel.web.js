@@ -3,13 +3,29 @@ import { View, Text, Pressable } from "react-native";
 import { C, MONO, SANS } from "../theme";
 import { emotionWheelData, lookupEmotion } from "../content";
 
-const CX = 220;
-const CY = 220;
-const R_HUB = 44;
-const R_INNER_IN = 47;
-const R_INNER_OUT = 104;
-const R_OUTER_IN = 108;
-const R_OUTER_OUT = 204;
+// Overview circle geometry (exact 3-ring ISU proportions: 6 core · 36 middle · 72 outer)
+const O_CX = 240;
+const O_CY = 240;
+const O_HUB = 32;
+const O_CORE_IN = 35;
+const O_CORE_OUT = 104;
+const O_MID_IN = 107;
+const O_MID_OUT = 194;
+const O_OUT_IN = 197;
+const O_OUT_OUT = 230;
+
+// Focused 3-ring radial fan geometry (single core family magnified to 220° arc)
+const F_CX = 250;
+const F_CY = 270;
+const F_HUB = 34;
+const F_CORE_IN = 37;
+const F_CORE_OUT = 90;
+const F_MID_IN = 93;
+const F_MID_OUT = 166;
+const F_OUT_IN = 169;
+const F_OUT_OUT = 244;
+const FAN_START = -200; // arching cleanly left -> top -> right
+const FAN_END = 20;
 
 function polar(cx, cy, r, deg) {
   const rad = (deg * Math.PI) / 180;
@@ -31,28 +47,30 @@ function donutSectorPath(cx, cy, rIn, rOut, startDeg, endDeg) {
   ].join(" ");
 }
 
-function mixHex(hex, targetHex, amount) {
-  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const a = p(hex);
-  const b = p(targetHex);
-  return (
-    "#" +
-    a
-      .map((v, i) =>
-        Math.round(v * (1 - amount) + b[i] * amount)
-          .toString(16)
-          .padStart(2, "0")
-      )
-      .join("")
-  );
+function radialTextAngle(deg) {
+  // Normalize into (-180, 180]; flip left-half labels so text reads upright left-to-right.
+  let a = ((deg % 360) + 540) % 360 - 180;
+  if (a > 90 || a < -90) a += 180;
+  return a;
+}
+
+function fitFontSize(text, maxPx, baseSize, minSize = 6.2) {
+  const len = String(text || "").length;
+  if (len <= 0) return baseSize;
+  const est = len * baseSize * 0.62;
+  if (est <= maxPx) return baseSize;
+  return Math.max(minSize, (maxPx / (len * 0.62)));
 }
 
 /**
- * Interactive SVG Emotion Wheel (Web).
- * - Inner ring: 6 core emotion families from src/content.js (exact WCAG-AA palette).
- * - Outer ring: all nuanced words grouped cleanly beneath each family.
- * - Tapping a family focuses it, softly dims other families, and reveals its prompt + accessible chips.
- * - Tapping any emotion toggles multi-select and shows a plain-language meaning nudge.
+ * Interactive 3-Ring SVG Emotion Wheel (Web) faithfully modeled on the ISU Wheel of Emotions:
+ *   6 core families · 36 middle emotions · 72 outer emotions (114 cells total).
+ *
+ * - Default overview renders all 3 concentric rings in exact ISU proportions
+ *   (Anger 80° · Disgust 40° · Sad 60° · Happy 80° · Surprise 40° · Fear 60°).
+ * - Tapping any family zooms into a wide, ultra-legible 220° 3-ring radial fan showing
+ *   every middle + outer word cleanly without clipping or overlap, plus structured
+ *   thumb-friendly chips underneath.
  */
 export default function EmotionWheel({
   selected = [],
@@ -73,365 +91,592 @@ export default function EmotionWheel({
   const setLastWord = onLastWord || setInternalLast;
 
   const selectedSet = useMemo(
-    () => new Set(selected.map((w) => String(w).toLowerCase())),
+    () => new Set(selected.map((w) => String(w).trim().toLowerCase())),
     [selected]
   );
 
-  const slices = useMemo(() => {
-    const famSpan = 360 / families.length;
-    const gapFam = 1.4;
-    const gapWord = 0.7;
-    return families.map((fam, fi) => {
-      const fStart = -90 + fi * famSpan + gapFam / 2;
-      const fEnd = -90 + (fi + 1) * famSpan - gapFam / 2;
-      const fMid = (fStart + fEnd) / 2;
-      const wordSpan = (fEnd - fStart) / fam.words.length;
-      const words = fam.words.map((w, wi) => {
-        const wStart = fStart + wi * wordSpan + gapWord / 2;
-        const wEnd = fStart + (wi + 1) * wordSpan - gapWord / 2;
-        const wMid = (wStart + wEnd) / 2;
-        return { ...w, startDeg: wStart, endDeg: wEnd, midDeg: wMid };
-      });
-      return { ...fam, startDeg: fStart, endDeg: fEnd, midDeg: fMid, words };
-    });
-  }, [families]);
+  const totalMiddle = useMemo(
+    () => families.reduce((sum, f) => sum + f.middle.length, 0),
+    [families]
+  );
 
-  const activeFamilyObj = focusedFamily
-    ? slices.find((f) => f.group === focusedFamily) || null
+  // Build proportional 3-ring overview angles starting with Anger centered at top (-90°).
+  const overviewSlices = useMemo(() => {
+    const unitDeg = 360 / totalMiddle; // 10° per middle slice, 5° per outer slice
+    let cursor = -90 - (families[0].middle.length * unitDeg) / 2;
+    return families.map((fam) => {
+      const span = fam.middle.length * unitDeg;
+      const fStart = cursor;
+      const fEnd = cursor + span;
+      cursor = fEnd;
+      const middle = fam.middle.map((mid, mi) => {
+        const mStart = fStart + mi * unitDeg;
+        const mEnd = mStart + unitDeg;
+        const oSpan = unitDeg / mid.outer.length;
+        const outer = mid.outer.map((out, oi) => {
+          const oStart = mStart + oi * oSpan;
+          const oEnd = oStart + oSpan;
+          return { ...out, startDeg: oStart, endDeg: oEnd, midDeg: (oStart + oEnd) / 2 };
+        });
+        return { ...mid, startDeg: mStart, endDeg: mEnd, midDeg: (mStart + mEnd) / 2, outer };
+      });
+      return { ...fam, startDeg: fStart, endDeg: fEnd, midDeg: (fStart + fEnd) / 2, middle };
+    });
+  }, [families, totalMiddle]);
+
+  const activeFamily = focusedFamily
+    ? overviewSlices.find((f) => f.group === focusedFamily) || null
     : null;
+
+  // Build wide magnified 220° radial fan for the currently focused family.
+  const fanData = useMemo(() => {
+    if (!activeFamily) return null;
+    const totalSpan = FAN_END - FAN_START;
+    const mCount = activeFamily.middle.length;
+    const mSpan = totalSpan / mCount;
+    const middle = activeFamily.middle.map((mid, mi) => {
+      const mStart = FAN_START + mi * mSpan;
+      const mEnd = mStart + mSpan;
+      const oSpan = mSpan / mid.outer.length;
+      const outer = mid.outer.map((out, oi) => {
+        const oStart = mStart + oi * oSpan;
+        const oEnd = oStart + oSpan;
+        return { ...out, startDeg: oStart, endDeg: oEnd, midDeg: (oStart + oEnd) / 2 };
+      });
+      return { ...mid, startDeg: mStart, endDeg: mEnd, midDeg: (mStart + mEnd) / 2, outer };
+    });
+    return { ...activeFamily, startDeg: FAN_START, endDeg: FAN_END, midDeg: (FAN_START + FAN_END) / 2, middle };
+  }, [activeFamily]);
+
   const activeInfo = lastWord ? lookupEmotion(lastWord) : null;
 
-  const handleFamilyPress = (group) => {
-    setFocusedFamily(focusedFamily === group ? null : group);
-  };
-
-  const handleWordPress = (word, familyGroup) => {
+  const handleToggleNode = (nodeId, word, familyGroup) => {
     if (!focusedFamily) setFocusedFamily(familyGroup);
-    setLastWord(word);
+    setLastWord(nodeId || word);
     onToggle?.(word);
   };
 
-  const wheelSizeStyle = {
-    width: "100%",
-    maxWidth: 344,
-    height: "auto",
-    display: "block",
-    marginLeft: "auto",
-    marginRight: "auto",
-    userSelect: "none",
-    WebkitTapHighlightColor: "transparent",
-  };
-
   return (
-    <View>
-      {/* Dynamic SVG circular wheel */}
-      <View style={{ alignItems: "center", justifyContent: "center", marginVertical: 4 }}>
-        <svg
-          viewBox="0 0 440 440"
-          role="group"
-          aria-label="Interactive emotion wheel. Tap a core feeling family to explore its words, then tap any emotion to select it."
-          style={wheelSizeStyle}
-        >
-          {/* subtle backdrop ring */}
-          <circle cx={CX} cy={CY} r={R_OUTER_OUT + 6} fill="#FFFFFF" stroke={C.line} strokeWidth="1.2" />
+    <View style={{ alignItems: "center", width: "100%" }}>
+      {/* Top mode bar */}
+      <View
+        style={{
+          width: "100%",
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: 6,
+          minHeight: 32,
+          paddingRight: 8,
+        }}
+      >
+        {activeFamily ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setFocusedFamily(null)}
+            style={({ pressed }) => ({
+              minHeight: 34,
+              paddingHorizontal: 11,
+              borderRadius: 999,
+              backgroundColor: C.surface,
+              borderWidth: 1,
+              borderColor: C.line,
+              justifyContent: "center",
+              opacity: pressed ? 0.72 : 1,
+            })}
+          >
+            <Text style={{ fontFamily: SANS, fontSize: 13, fontWeight: "600", color: C.ink }}>
+              ‹ All 6 families
+            </Text>
+          </Pressable>
+        ) : (
+          <Text style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: 1, color: C.soft }}>
+            6 CORE · 36 MIDDLE · 72 OUTER
+          </Text>
+        )}
+        {activeFamily ? (
+          <Text style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: 1, color: activeFamily.color, fontWeight: "700" }}>
+            {activeFamily.group.toUpperCase()} ({activeFamily.middle.length} · {activeFamily.middle.length * 2})
+          </Text>
+        ) : null}
+      </View>
 
-          {slices.map((fam) => {
-            const isFocused = focusedFamily === fam.group;
-            const isDimmed = focusedFamily && !isFocused;
-            const familySelectedCount = fam.words.filter((w) =>
-              selectedSet.has(w.word.toLowerCase())
-            ).length;
-            const outerTint = mixHex(fam.color, "#FFFFFF", 0.86);
-            const outerHover = mixHex(fam.color, "#FFFFFF", 0.74);
-            const outerText = mixHex(fam.color, "#162624", 0.34);
-            const innerR_out = isFocused ? R_INNER_OUT + 2 : R_INNER_OUT;
-            const outerR_in = isFocused ? R_OUTER_IN + 1 : R_OUTER_IN;
-            const outerR_out = isFocused ? R_OUTER_OUT + 6 : R_OUTER_OUT;
-            const innerLabelR = (R_INNER_IN + innerR_out) / 2;
-            const outerLabelR = (outerR_in + outerR_out) / 2;
-            const [fx, fy] = polar(CX, CY, innerLabelR, fam.midDeg);
+      {/* Interactive SVG Wheel / Focused Fan */}
+      <View style={{ width: "100%", maxWidth: 440, alignItems: "center" }}>
+        {!fanData ? (
+          <svg
+            viewBox="0 0 480 480"
+            role="img"
+            aria-label="Interactive three-ring Wheel of Emotions with 6 core families, 36 middle emotions, and 72 outer emotions"
+            style={{ width: "100%", height: "auto", display: "block", touchAction: "manipulation", userSelect: "none" }}
+          >
+            {overviewSlices.map((fam) => {
+              const famSelectedCount = fam.words.filter((w) => selectedSet.has(w.word)).length;
+              const isCoreSel = selectedSet.has(fam.group.toLowerCase());
+              const famHovered = hoveredKey === `core:${fam.id}`;
+              const [cxTxt, cyTxt] = polar(O_CX, O_CY, (O_CORE_IN + O_CORE_OUT) / 2, fam.midDeg);
+              const coreAngle = radialTextAngle(fam.midDeg);
 
-            return (
-              <g
-                key={fam.group}
-                style={{
-                  opacity: isDimmed ? 0.28 : 1,
-                  transition: "opacity 220ms ease",
-                }}
-              >
-                {/* Inner core family wedge */}
-                <path
-                  d={donutSectorPath(CX, CY, R_INNER_IN, innerR_out, fam.startDeg, fam.endDeg)}
-                  fill={hoveredKey === "fam:" + fam.group ? mixHex(fam.color, "#000000", 0.12) : fam.color}
-                  stroke="#FFFFFF"
-                  strokeWidth={isFocused ? 2.6 : 1.4}
-                  style={{ cursor: "pointer", transition: "all 200ms ease" }}
-                  onClick={() => handleFamilyPress(fam.group)}
-                  onMouseEnter={() => setHoveredKey("fam:" + fam.group)}
-                  onMouseLeave={() => setHoveredKey(null)}
-                />
-                <text
-                  x={fx}
-                  y={fy}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="#FFFFFF"
-                  style={{
-                    fontFamily: "system-ui, -apple-system, sans-serif",
-                    fontSize: isFocused ? "12.5px" : "11.5px",
-                    fontWeight: "700",
-                    letterSpacing: "0.1px",
-                    pointerEvents: "none",
-                  }}
-                >
-                  {fam.group}
-                </text>
-                {familySelectedCount > 0 ? (
-                  <g style={{ pointerEvents: "none" }}>
-                    <circle
-                      cx={fx}
-                      cy={fy + 15}
-                      r={7.5}
-                      fill="rgba(255,255,255,0.92)"
+              return (
+                <g key={fam.id}>
+                  {/* Outer ring (72 slices) */}
+                  {fam.middle.flatMap((mid) =>
+                    mid.outer.map((out) => {
+                      const on = selectedSet.has(out.word);
+                      const hov = hoveredKey === out.id;
+                      const d = donutSectorPath(O_CX, O_CY, O_OUT_IN, O_OUT_OUT, out.startDeg, out.endDeg);
+                      return (
+                        <path
+                          key={out.id}
+                          d={d}
+                          fill={on ? fam.color : hov ? fam.ringMid : fam.ringOuter}
+                          stroke="#FFFFFF"
+                          strokeWidth={on ? 1.4 : 0.8}
+                          style={{ cursor: "pointer", transition: "fill 140ms ease" }}
+                          onMouseEnter={() => setHoveredKey(out.id)}
+                          onMouseLeave={() => setHoveredKey(null)}
+                          onClick={() => handleToggleNode(out.id, out.word, fam.group)}
+                        >
+                          <title>{`${fam.group} › ${mid.label} › ${out.label}`}</title>
+                        </path>
+                      );
+                    })
+                  )}
+
+                  {/* Middle ring (36 labeled slices) */}
+                  {fam.middle.map((mid) => {
+                    const on = selectedSet.has(mid.word);
+                    const hov = hoveredKey === mid.id;
+                    const d = donutSectorPath(O_CX, O_CY, O_MID_IN, O_MID_OUT, mid.startDeg, mid.endDeg);
+                    const [mx, my] = polar(O_CX, O_CY, (O_MID_IN + O_MID_OUT) / 2, mid.midDeg);
+                    const mRot = radialTextAngle(mid.midDeg);
+                    const fSize = fitFontSize(mid.label, 74, 8.6, 6.4);
+                    return (
+                      <g
+                        key={mid.id}
+                        style={{ cursor: "pointer" }}
+                        onMouseEnter={() => setHoveredKey(mid.id)}
+                        onMouseLeave={() => setHoveredKey(null)}
+                        onClick={() => setFocusedFamily(fam.group)}
+                      >
+                        <title>{`${fam.group} › ${mid.label} — tap to zoom`}</title>
+                        <path
+                          d={d}
+                          fill={on ? fam.color : hov ? fam.ringOuter : fam.ringMid}
+                          stroke="#FFFFFF"
+                          strokeWidth={1.0}
+                          style={{ transition: "fill 140ms ease" }}
+                        />
+                        <text
+                          x={mx}
+                          y={my}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          transform={`rotate(${mRot.toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)})`}
+                          fill={on ? "#FFFFFF" : "#1A2322"}
+                          style={{
+                            fontFamily: "system-ui, -apple-system, sans-serif",
+                            fontSize: fSize,
+                            fontWeight: on ? 700 : 600,
+                            pointerEvents: "none",
+                          }}
+                        >
+                          {mid.label.toUpperCase()}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Core inner ring (6 bold slices) */}
+                  <g
+                    style={{ cursor: "pointer" }}
+                    onMouseEnter={() => setHoveredKey(`core:${fam.id}`)}
+                    onMouseLeave={() => setHoveredKey(null)}
+                    onClick={() => setFocusedFamily(fam.group)}
+                  >
+                    <title>{`${fam.group} — tap to zoom into all ${fam.middle.length * 3} emotions`}</title>
+                    <path
+                      d={donutSectorPath(O_CX, O_CY, O_CORE_IN, O_CORE_OUT, fam.startDeg, fam.endDeg)}
+                      fill={fam.coreFill || fam.color}
+                      stroke="#FFFFFF"
+                      strokeWidth={isCoreSel || famHovered ? 2.4 : 1.6}
+                      opacity={famHovered ? 0.92 : 1}
                     />
                     <text
-                      x={fx}
-                      y={fy + 15}
+                      x={cxTxt}
+                      y={cyTxt}
                       textAnchor="middle"
                       dominantBaseline="central"
-                      fill={fam.color}
+                      transform={`rotate(${coreAngle.toFixed(1)} ${cxTxt.toFixed(1)} ${cyTxt.toFixed(1)})`}
+                      fill={fam.coreInk || "#FFFFFF"}
                       style={{
-                        fontFamily: "ui-monospace, monospace",
-                        fontSize: "9px",
-                        fontWeight: "700",
+                        fontFamily: "system-ui, -apple-system, sans-serif",
+                        fontSize: fam.middle.length <= 4 ? 10 : 12.5,
+                        fontWeight: 800,
+                        letterSpacing: 0.7,
+                        pointerEvents: "none",
                       }}
                     >
-                      {familySelectedCount}
+                      {fam.group.toUpperCase()}
                     </text>
-                  </g>
-                ) : null}
-
-                {/* Outer nuanced emotion wedges */}
-                {fam.words.map((w) => {
-                  const isSel = selectedSet.has(w.word.toLowerCase());
-                  const isHov = hoveredKey === "w:" + w.word;
-                  const [tx, ty] = polar(CX, CY, outerLabelR, w.midDeg);
-                  const normDeg = ((w.midDeg % 360) + 360) % 360;
-                  const isLeft = normDeg > 90 && normDeg < 270;
-                  const rot = isLeft ? w.midDeg + 180 : w.midDeg;
-                  const fill = isSel ? fam.color : isHov ? outerHover : outerTint;
-                  const labelFill = isSel ? "#FFFFFF" : outerText;
-
-                  return (
-                    <g key={w.word}>
-                      <path
-                        d={donutSectorPath(CX, CY, outerR_in, outerR_out, w.startDeg, w.endDeg)}
-                        fill={fill}
-                        stroke="#FFFFFF"
-                        strokeWidth={isSel ? 1.8 : 1.0}
-                        style={{ cursor: "pointer", transition: "all 180ms ease" }}
-                        onClick={() => handleWordPress(w.word, fam.group)}
-                        onMouseEnter={() => setHoveredKey("w:" + w.word)}
-                        onMouseLeave={() => setHoveredKey(null)}
-                      />
+                    {famSelectedCount > 0 ? (
                       <text
-                        x={tx}
-                        y={ty}
+                        x={polar(O_CX, O_CY, O_CORE_IN + 12, fam.midDeg)[0]}
+                        y={polar(O_CX, O_CY, O_CORE_IN + 12, fam.midDeg)[1]}
                         textAnchor="middle"
                         dominantBaseline="central"
-                        transform={`rotate(${rot.toFixed(2)}, ${tx.toFixed(2)}, ${ty.toFixed(2)})`}
-                        fill={labelFill}
+                        fill={fam.coreInk || "#FFFFFF"}
                         style={{
-                          fontFamily: "system-ui, -apple-system, sans-serif",
-                          fontSize: w.word.length > 12 ? "8.6px" : "9.5px",
-                          fontWeight: isSel ? "700" : isFocused ? "600" : "500",
+                          fontFamily: "monospace",
+                          fontSize: 8.5,
+                          fontWeight: 700,
                           pointerEvents: "none",
                         }}
                       >
-                        {w.word}
+                        •{famSelectedCount}
                       </text>
-                    </g>
-                  );
-                })}
-              </g>
-            );
-          })}
+                    ) : null}
+                  </g>
+                </g>
+              );
+            })}
 
-          {/* Interactive center hub */}
-          <g
-            style={{ cursor: focusedFamily ? "pointer" : "default" }}
-            onClick={() => {
-              if (focusedFamily) setFocusedFamily(null);
-            }}
+            {/* Center hub */}
+            <circle cx={O_CX} cy={O_CY} r={O_HUB} fill={C.porcelain} stroke={C.line} strokeWidth={1.6} />
+            <text
+              x={O_CX}
+              y={O_CY - 5}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fill={C.ink}
+              style={{ fontFamily: "system-ui, sans-serif", fontSize: 8.8, fontWeight: 700, letterSpacing: 0.6 }}
+            >
+              TAP A
+            </text>
+            <text
+              x={O_CX}
+              y={O_CY + 6}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fill={C.soft}
+              style={{ fontFamily: "system-ui, sans-serif", fontSize: 8.2, fontWeight: 600, letterSpacing: 0.5 }}
+            >
+              FAMILY
+            </text>
+          </svg>
+        ) : (
+          <svg
+            viewBox="0 0 500 364"
+            role="img"
+            aria-label={`Zoomed ${fanData.group} fan showing core, middle, and outer emotions`}
+            style={{ width: "100%", height: "auto", display: "block", touchAction: "manipulation", userSelect: "none" }}
           >
-            <circle
-              cx={CX}
-              cy={CY}
-              r={R_HUB}
-              fill={focusedFamily ? C.porcelain : C.surface}
-              stroke={activeFamilyObj ? activeFamilyObj.color : C.line}
-              strokeWidth={activeFamilyObj ? 2.4 : 1.4}
-              style={{ transition: "all 200ms ease" }}
-            />
-            {activeFamilyObj ? (
-              <>
-                <text
-                  x={CX}
-                  y={CY - 7}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill={activeFamilyObj.color}
-                  style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: "12.5px", fontWeight: "700", pointerEvents: "none" }}
+            {/* Core band */}
+            <g
+              style={{ cursor: "pointer" }}
+              onClick={() => handleToggleNode(fanData.id, fanData.group.toLowerCase(), fanData.group)}
+            >
+              <path
+                d={donutSectorPath(F_CX, F_CY, F_CORE_IN, F_CORE_OUT, fanData.startDeg, fanData.endDeg)}
+                fill={fanData.coreFill || fanData.color}
+                stroke={selectedSet.has(fanData.group.toLowerCase()) ? "#1A2322" : "#FFFFFF"}
+                strokeWidth={selectedSet.has(fanData.group.toLowerCase()) ? 2.4 : 1.6}
+              />
+              <text
+                x={F_CX}
+                y={F_CY - (F_CORE_IN + F_CORE_OUT) / 2}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fill={fanData.coreInk || "#FFFFFF"}
+                style={{
+                  fontFamily: "system-ui, -apple-system, sans-serif",
+                  fontSize: 15,
+                  fontWeight: 800,
+                  letterSpacing: 1.6,
+                  pointerEvents: "none",
+                }}
+              >
+                {fanData.group.toUpperCase()}
+              </text>
+            </g>
+
+            {/* Magnified middle ring */}
+            {fanData.middle.map((mid) => {
+              const on = selectedSet.has(mid.word);
+              const hov = hoveredKey === mid.id;
+              const [mx, my] = polar(F_CX, F_CY, (F_MID_IN + F_MID_OUT) / 2, mid.midDeg);
+              const mRot = radialTextAngle(mid.midDeg);
+              const mSize = fitFontSize(mid.label, 62, 10.2, 7.6);
+              return (
+                <g
+                  key={mid.id}
+                  style={{ cursor: "pointer" }}
+                  onMouseEnter={() => setHoveredKey(mid.id)}
+                  onMouseLeave={() => setHoveredKey(null)}
+                  onClick={() => handleToggleNode(mid.id, mid.word, fanData.group)}
                 >
-                  {activeFamilyObj.group}
-                </text>
-                <text
-                  x={CX}
-                  y={CY + 10}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill={C.soft}
-                  style={{ fontFamily: "ui-monospace, monospace", fontSize: "8.8px", fontWeight: "700", letterSpacing: "0.7px", pointerEvents: "none" }}
-                >
-                  SHOW ALL
-                </text>
-              </>
-            ) : (
-              <>
-                <text
-                  x={CX}
-                  y={CY - 6}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill={C.ink}
-                  style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: "11px", fontWeight: "700", pointerEvents: "none" }}
-                >
-                  Tap a
-                </text>
-                <text
-                  x={CX}
-                  y={CY + 8}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill={C.ink}
-                  style={{ fontFamily: "system-ui, -apple-system, sans-serif", fontSize: "11px", fontWeight: "700", pointerEvents: "none" }}
-                >
-                  slice
-                </text>
-              </>
+                  <title>{`${fanData.group} › ${mid.label}`}</title>
+                  <path
+                    d={donutSectorPath(F_CX, F_CY, F_MID_IN, F_MID_OUT, mid.startDeg, mid.endDeg)}
+                    fill={on ? fanData.color : hov ? fanData.ringOuter : fanData.ringMid}
+                    stroke="#FFFFFF"
+                    strokeWidth={1.6}
+                    style={{ transition: "fill 140ms ease" }}
+                  />
+                  <text
+                    x={mx}
+                    y={my}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    transform={`rotate(${mRot.toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)})`}
+                    fill={on ? "#FFFFFF" : "#1A2322"}
+                    style={{
+                      fontFamily: "system-ui, -apple-system, sans-serif",
+                      fontSize: mSize,
+                      fontWeight: on ? 800 : 700,
+                      pointerEvents: "none",
+                    }}
+                  >
+                    {mid.label.toUpperCase()}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Magnified outer ring */}
+            {fanData.middle.flatMap((mid) =>
+              mid.outer.map((out) => {
+                const on = selectedSet.has(out.word);
+                const hov = hoveredKey === out.id;
+                const [ox, oy] = polar(F_CX, F_CY, (F_OUT_IN + F_OUT_OUT) / 2, out.midDeg);
+                const oRot = radialTextAngle(out.midDeg);
+                const oSize = fitFontSize(out.label, 62, 9.0, 6.6);
+                return (
+                  <g
+                    key={out.id}
+                    style={{ cursor: "pointer" }}
+                    onMouseEnter={() => setHoveredKey(out.id)}
+                    onMouseLeave={() => setHoveredKey(null)}
+                    onClick={() => handleToggleNode(out.id, out.word, fanData.group)}
+                  >
+                    <title>{`${fanData.group} › ${mid.label} › ${out.label}`}</title>
+                    <path
+                      d={donutSectorPath(F_CX, F_CY, F_OUT_IN, F_OUT_OUT, out.startDeg, out.endDeg)}
+                      fill={on ? fanData.color : hov ? fanData.ringMid : fanData.ringOuter}
+                      stroke="#FFFFFF"
+                      strokeWidth={1.3}
+                      style={{ transition: "fill 140ms ease" }}
+                    />
+                    <text
+                      x={ox}
+                      y={oy}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      transform={`rotate(${oRot.toFixed(1)} ${ox.toFixed(1)} ${oy.toFixed(1)})`}
+                      fill={on ? "#FFFFFF" : "#1A2322"}
+                      style={{
+                        fontFamily: "system-ui, -apple-system, sans-serif",
+                        fontSize: oSize,
+                        fontWeight: on ? 800 : 600,
+                        pointerEvents: "none",
+                      }}
+                    >
+                      {out.label.toUpperCase()}
+                    </text>
+                  </g>
+                );
+              })
             )}
-          </g>
-        </svg>
+
+            {/* Center Back-to-all hub */}
+            <g style={{ cursor: "pointer" }} onClick={() => setFocusedFamily(null)}>
+              <circle cx={F_CX} cy={F_CY} r={F_HUB} fill={C.porcelain} stroke={fanData.color} strokeWidth={1.8} />
+              <text
+                x={F_CX}
+                y={F_CY - 4}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fill={fanData.color}
+                style={{ fontFamily: "system-ui, sans-serif", fontSize: 10, fontWeight: 800 }}
+              >
+                ‹ ALL
+              </text>
+              <text
+                x={F_CX}
+                y={F_CY + 8}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fill={C.soft}
+                style={{ fontFamily: "monospace", fontSize: 8.2, fontWeight: 700 }}
+              >
+                6
+              </text>
+            </g>
+          </svg>
+        )}
       </View>
 
-      {/* Accessible family tabs directly under wheel */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, marginTop: 8 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: !focusedFamily }}
-          onPress={() => setFocusedFamily(null)}
-          style={{
-            minHeight: 36,
-            paddingHorizontal: 11,
-            borderRadius: 999,
-            justifyContent: "center",
-            backgroundColor: !focusedFamily ? C.ink : C.surface,
-            borderWidth: 1,
-            borderColor: !focusedFamily ? C.ink : C.line,
-          }}
-        >
-          <Text style={{ fontFamily: SANS, fontSize: 12.5, fontWeight: !focusedFamily ? "700" : "500", color: !focusedFamily ? "#FFFFFF" : C.ink }}>
-            All
-          </Text>
-        </Pressable>
-        {families.map((fam) => {
-          const on = focusedFamily === fam.group;
+      {/* Core family quick-jump pills */}
+      <View style={{ width: "100%", flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, marginTop: 8 }}>
+        {overviewSlices.map((fam) => {
+          const isFocused = focusedFamily === fam.group;
+          const count = fam.words.filter((w) => selectedSet.has(w.word)).length
+            + (selectedSet.has(fam.group.toLowerCase()) ? 1 : 0);
           return (
             <Pressable
-              key={fam.group}
+              key={fam.id}
               accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              onPress={() => handleFamilyPress(fam.group)}
+              accessibilityState={{ selected: isFocused }}
+              onPress={() => setFocusedFamily(isFocused ? null : fam.group)}
               style={{
-                minHeight: 36,
-                paddingHorizontal: 11,
+                minHeight: 38,
+                paddingHorizontal: 12,
                 borderRadius: 999,
-                justifyContent: "center",
-                backgroundColor: on ? fam.color : C.surface,
+                backgroundColor: isFocused ? fam.color : fam.ringOuter,
                 borderWidth: 1,
-                borderColor: on ? fam.color : C.line,
+                borderColor: isFocused ? fam.color : fam.ringMid,
+                justifyContent: "center",
               }}
             >
-              <Text style={{ fontFamily: SANS, fontSize: 12.5, fontWeight: on ? "700" : "600", color: on ? "#FFFFFF" : fam.color }}>
+              <Text
+                style={{
+                  fontFamily: SANS,
+                  fontSize: 13,
+                  fontWeight: "700",
+                  color: isFocused ? "#FFFFFF" : "#1A2322",
+                }}
+              >
                 {fam.group}
+                {count > 0 ? ` (${count})` : ""}
               </Text>
             </Pressable>
           );
         })}
       </View>
 
-      {/* Focused family prompt + large tappable accessible chips */}
-      {activeFamilyObj ? (
+      {/* Active family full hierarchy list (middle -> 2 outer chips) */}
+      {activeFamily ? (
         <View
           style={{
+            width: "100%",
             marginTop: 12,
             backgroundColor: C.surface,
             borderWidth: 1,
             borderColor: C.line,
-            borderLeftWidth: 4,
-            borderLeftColor: activeFamilyObj.color,
             borderRadius: 14,
             padding: 13,
           }}
         >
-          <Text style={{ fontFamily: MONO, fontSize: 10, fontWeight: "700", letterSpacing: 1.3, color: activeFamilyObj.color }}>
-            {activeFamilyObj.group.toUpperCase()}
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <Text style={{ fontFamily: SANS, fontSize: 16, fontWeight: "700", color: activeFamily.color }}>
+              {activeFamily.group}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => handleToggleNode(activeFamily.id, activeFamily.group.toLowerCase(), activeFamily.group)}
+              style={{
+                minHeight: 32,
+                paddingHorizontal: 10,
+                borderRadius: 999,
+                backgroundColor: selectedSet.has(activeFamily.group.toLowerCase()) ? activeFamily.color : C.porcelain,
+                borderWidth: 1,
+                borderColor: selectedSet.has(activeFamily.group.toLowerCase()) ? activeFamily.color : C.line,
+                justifyContent: "center",
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: SANS,
+                  fontSize: 12,
+                  fontWeight: "600",
+                  color: selectedSet.has(activeFamily.group.toLowerCase()) ? "#FFFFFF" : C.ink,
+                }}
+              >
+                {selectedSet.has(activeFamily.group.toLowerCase()) ? "Selected ✓" : `Select "${activeFamily.group}"`}
+              </Text>
+            </Pressable>
+          </View>
+          <Text style={{ fontFamily: SANS, fontSize: 13.5, lineHeight: 19, color: C.soft, marginTop: 4, marginBottom: 10 }}>
+            {activeFamily.prompt}
           </Text>
-          <Text style={{ fontFamily: SANS, fontSize: 14, lineHeight: 19, color: C.soft, marginTop: 4 }}>
-            {activeFamilyObj.prompt}
-          </Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 10 }}>
-            {activeFamilyObj.words.map((w) => {
-              const on = selectedSet.has(w.word.toLowerCase());
+
+          <View style={{ gap: 8 }}>
+            {activeFamily.middle.map((mid) => {
+              const midOn = selectedSet.has(mid.word);
               return (
-                <Pressable
-                  key={w.word}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
-                  onPress={() => handleWordPress(w.word, activeFamilyObj.group)}
-                  style={({ pressed }) => ({
-                    minHeight: 38,
-                    paddingHorizontal: 13,
-                    paddingVertical: 7,
-                    borderRadius: 999,
-                    backgroundColor: on ? activeFamilyObj.color : C.porcelain,
+                <View
+                  key={mid.id}
+                  style={{
+                    backgroundColor: activeFamily.ringOuter,
                     borderWidth: 1,
-                    borderColor: on ? activeFamilyObj.color : C.line,
-                    justifyContent: "center",
-                    opacity: pressed ? 0.72 : 1,
-                  })}
+                    borderColor: activeFamily.ringMid,
+                    borderRadius: 11,
+                    padding: 8,
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
                 >
-                  <Text
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: midOn }}
+                    onPress={() => handleToggleNode(mid.id, mid.word, activeFamily.group)}
                     style={{
-                      fontFamily: SANS,
-                      fontSize: 14,
-                      fontWeight: on ? "700" : "500",
-                      color: on ? "#FFFFFF" : C.ink,
+                      minHeight: 38,
+                      paddingHorizontal: 12,
+                      borderRadius: 999,
+                      backgroundColor: midOn ? activeFamily.color : activeFamily.ringMid,
+                      borderWidth: 1,
+                      borderColor: activeFamily.color,
+                      justifyContent: "center",
                     }}
                   >
-                    {w.word}
-                  </Text>
-                </Pressable>
+                    <Text style={{ fontFamily: SANS, fontSize: 13.5, fontWeight: "700", color: midOn ? "#FFFFFF" : "#1A2322" }}>
+                      {mid.label}
+                    </Text>
+                  </Pressable>
+                  <Text style={{ fontFamily: MONO, fontSize: 11, color: "#1A2322", opacity: 0.55 }}>→</Text>
+                  {mid.outer.map((out) => {
+                    const outOn = selectedSet.has(out.word);
+                    return (
+                      <Pressable
+                        key={out.id}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: outOn }}
+                        onPress={() => handleToggleNode(out.id, out.word, activeFamily.group)}
+                        style={{
+                          minHeight: 38,
+                          paddingHorizontal: 11,
+                          borderRadius: 999,
+                          backgroundColor: outOn ? activeFamily.color : "#FFFFFF",
+                          borderWidth: 1,
+                          borderColor: outOn ? activeFamily.color : activeFamily.ringMid,
+                          justifyContent: "center",
+                        }}
+                      >
+                        <Text style={{ fontFamily: SANS, fontSize: 13, fontWeight: outOn ? "700" : "500", color: outOn ? "#FFFFFF" : "#1A2322" }}>
+                          {out.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               );
             })}
           </View>
         </View>
-      ) : null}
+      ) : (
+        <Text style={{ fontFamily: SANS, fontSize: 13.5, lineHeight: 19, color: C.soft, textAlign: "center", marginTop: 10 }}>
+          Tap any core slice or pill above to zoom into its middle and outer emotions.
+        </Text>
+      )}
 
-      {/* Plain-language meaning card for the most recently tapped emotion */}
+      {/* Meaning & path card for most recently tapped word */}
       {activeInfo ? (
         <View
           style={{
+            width: "100%",
             marginTop: 10,
             backgroundColor: C.honey,
             borderWidth: 1,
@@ -441,8 +686,8 @@ export default function EmotionWheel({
             paddingHorizontal: 13,
           }}
         >
-          <Text style={{ fontFamily: MONO, fontSize: 10, fontWeight: "700", letterSpacing: 1.2, color: C.warn }}>
-            {activeInfo.family.toUpperCase()} · {activeInfo.word.toUpperCase()}
+          <Text style={{ fontFamily: MONO, fontSize: 10, fontWeight: "700", letterSpacing: 1.1, color: C.warn }}>
+            {(activeInfo.path || [activeInfo.family, activeInfo.label || activeInfo.word]).join(" › ").toUpperCase()}
           </Text>
           <Text style={{ fontFamily: SANS, fontSize: 14, lineHeight: 19.5, color: C.ink, marginTop: 3 }}>
             {activeInfo.meaning}

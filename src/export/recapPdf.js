@@ -1056,14 +1056,35 @@ function renderDocument(d, { promisesList = false } = {}) {
     const turns = Array.isArray(d.turns) ? d.turns : [];
     const textX = MX + CARD_PAD_X + 2;
     const textW = CONTENT_W - CARD_PAD_X * 2 - 6;
-    if (d.manual) {
+    if (d.manual && turns.length === 0) {
       flowCard(state, manualRows(d, textX, textW), C.steep, {}, { minRows: 2 });
     } else {
+      if (d.manual) {
+        const badge = d.minutes > 0 ? "OFF-PHONE LOG · " + d.minutes + " MIN" : "OFF-PHONE LOG";
+        state.doc.text(toWinAnsi(badge), MX, state.y + 9, FONTS.sansBold, 8.5, C.soft, 1.4);
+        state.y += 18;
+      }
       turns.forEach((t, idx) => {
         if (idx > 0) state.y += 12;
         const stripe = d.isSolo ? C.warn : idx % 2 === 0 ? C.steep : C.T;
         flowCard(state, turnRows(t, textX, textW), stripe, { solo: !!d.isSolo }, { minRows: 4 });
       });
+      if (d.manual && d.note) {
+        state.y += 12;
+        const noteRows = [
+          {
+            h: 16,
+            kind: "pill",
+            draw: (doc, y) => doc.text(toWinAnsi("TAKEAWAY"), textX, y + 10.5, FONTS.sansBold, 8.5, C.soft, 1.4),
+          },
+          ...wrapBytes(toWinAnsi(d.note), FONTS.serif, BODY_SIZE, textW).map((ln) => ({
+            h: BODY_LEAD,
+            kind: "text",
+            draw: (doc, y) => doc.text(ln, textX, y + BODY_SIZE + 1, FONTS.serif, BODY_SIZE, C.ink),
+          })),
+        ];
+        flowCard(state, noteRows, C.steep, {}, { minRows: 2 });
+      }
     }
 
     if (d.isSolo && d.headline) {

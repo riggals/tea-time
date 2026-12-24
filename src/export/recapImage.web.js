@@ -241,7 +241,7 @@ function buildBlocks(ctx, d, promisesList) {
   };
 
   if (!promisesList) {
-    if (d.manual) {
+    if (d.manual && !(d.turns && d.turns.length)) {
       const rows = [];
       const mLabel = d.minutes > 0 ? "OFF-PHONE LOG · " + d.minutes + " MIN" : "OFF-PHONE LOG";
       rows.push({
@@ -320,7 +320,18 @@ function buildBlocks(ctx, d, promisesList) {
       while (rows.length && !rows[rows.length - 1].draw) rows.pop();
       blocks.push(panelBlock(rows, panel(C.surface, C.line, C.steep), 24));
     }
-    (d.manual ? [] : d.turns || []).forEach((t, idx) => {
+    if (d.manual && d.turns && d.turns.length) {
+      const mLabel = d.minutes > 0 ? "OFF-PHONE LOG · " + d.minutes + " MIN" : "OFF-PHONE LOG";
+      blocks.push({
+        h: 24,
+        draw: (c, y) => {
+          setFont(c, { size: 11.5, weight: 700 });
+          c.fillStyle = C.soft;
+          fillTracked(c, mLabel, tx - 24, y + 14, 1.6);
+        },
+      });
+    }
+    (d.turns || []).forEach((t, idx) => {
       const rows = [];
       rows.push({
         h: 30,
@@ -404,6 +415,21 @@ function buildBlocks(ctx, d, promisesList) {
       const stripe = d.isSolo ? C.warn : idx % 2 === 0 ? C.steep : C.T;
       blocks.push(panelBlock(rows, panel(C.surface, C.line, stripe), idx === 0 ? 24 : 16));
     });
+
+    if (d.manual && d.turns && d.turns.length && d.note) {
+      const nRows = [
+        {
+          h: 22,
+          draw: (c, y) => {
+            setFont(c, { size: 11.5, weight: 700 });
+            c.fillStyle = C.soft;
+            fillTracked(c, "TAKEAWAY", tx, y + 12, 1.8);
+          },
+        },
+        ...paragraph(d.note, { family: SERIF, size: 18 }, C.ink, 26),
+      ];
+      blocks.push(panelBlock(nRows, panel(C.surface, C.line, C.steep), 22));
+    }
 
     if (d.isSolo && d.headline) {
       const rows = [];

@@ -235,7 +235,32 @@ export function DetailScreen({
         </View>
       ) : null}
 
-      {!solo && s.manual ? (
+      {!solo && s.manual && turns.length > 0 ? (
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 18 }}>
+          <Text
+            style={{
+              fontFamily: MONO,
+              fontSize: 10,
+              fontWeight: "700",
+              letterSpacing: 1.1,
+              color: C.ink,
+              backgroundColor: C.seafoam,
+              paddingVertical: 3,
+              paddingHorizontal: 8,
+              borderRadius: 999,
+            }}
+          >
+            OFF-PHONE LOG
+          </Text>
+          {s.minutes > 0 ? (
+            <Text style={{ fontFamily: MONO, fontSize: 11, color: C.soft }}>
+              {`${s.minutes} MIN`}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
+      {!solo && s.manual && turns.length === 0 ? (
         <View
           style={{
             backgroundColor: C.surface,
@@ -308,7 +333,7 @@ export function DetailScreen({
         </View>
       ) : null}
 
-      {(s.manual ? [] : turns).map((t, i) => {
+      {turns.map((t, i) => {
         const feelings = Array.isArray(t?.feelings) ? t.feelings : [];
         const rows = [
           ["T", t?.thoughts || ""],
@@ -412,7 +437,27 @@ export function DetailScreen({
         </View>
       ) : null}
 
-      {!solo && vows.length > 0 && (
+      {!solo && s.manual && turns.length > 0 && s.note ? (
+        <View
+          style={{
+            backgroundColor: C.porcelain,
+            borderWidth: 1,
+            borderColor: C.line,
+            borderLeftWidth: 4,
+            borderLeftColor: C.steep,
+            borderRadius: 12,
+            padding: 14,
+            marginBottom: 24,
+          }}
+        >
+          <Eyebrow color={C.soft}>Takeaway</Eyebrow>
+          <Body color={C.ink} style={{ marginTop: 6 }}>
+            {s.note}
+          </Body>
+        </View>
+      ) : null}
+
+            {!solo && vows.length > 0 && (
         <View style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 20, marginBottom: 24 }}>
           <Eyebrow color={C.A}>Promises</Eyebrow>
           <View style={{ marginTop: 10 }}>

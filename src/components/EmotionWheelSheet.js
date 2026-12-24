@@ -1,23 +1,27 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, Pressable } from "react-native";
+import { View, Text, Pressable, Linking, Platform } from "react-native";
 import { C, MONO, SANS } from "../theme";
-import { colorForFeeling } from "../content";
+import { ISU_WHEEL_SOURCE, colorForFeeling } from "../content";
 import { shareText } from "../platform/share";
 import ExplorerSheet from "./ExplorerSheet";
 import EmotionWheel from "./EmotionWheel";
 
 /**
- * E — Emotions explorer sheet wrapping the dynamic interactive EmotionWheel.
- * Supports multi-select, copy list, and handing selected emotions straight into Manual Quick-Log.
+ * E — Emotions explorer sheet wrapping the dynamic 3-ring ISU Emotion Wheel.
+ * Supports per-person attribution when opened from Quick Log (or via the footer switcher),
+ * multi-select, copy list, and quiet handout source credit.
  */
 export default function EmotionWheelSheet({
   visible,
   initialSelected = [],
   pickingForManual = false,
+  targetSide = "a",
+  personNames = { a: "Partner A", b: "Partner B" },
   onClose,
   onUseEmotions,
 }) {
   const [selected, setSelected] = useState(initialSelected);
+  const [side, setSide] = useState(targetSide === "b" ? "b" : "a");
   const [focusedFamily, setFocusedFamily] = useState(null);
   const [lastWord, setLastWord] = useState(null);
   const [copiedMsg, setCopiedMsg] = useState("");
@@ -25,17 +29,23 @@ export default function EmotionWheelSheet({
   useEffect(() => {
     if (visible) {
       setSelected(Array.isArray(initialSelected) ? [...initialSelected] : []);
+      setSide(targetSide === "b" ? "b" : "a");
       setFocusedFamily(null);
       setLastWord(null);
       setCopiedMsg("");
     }
-  }, [visible, initialSelected]);
+  }, [visible, initialSelected, targetSide]);
 
   const toggleWord = (word) => {
+    const clean = String(word || "").trim().toLowerCase();
+    if (!clean) return;
     setCopiedMsg("");
-    setSelected((prev) =>
-      prev.includes(word) ? prev.filter((w) => w !== word) : [...prev, word]
-    );
+    setSelected((prev) => {
+      const exists = prev.some((w) => String(w).trim().toLowerCase() === clean);
+      return exists
+        ? prev.filter((w) => String(w).trim().toLowerCase() !== clean)
+        : [...prev, clean];
+    });
   };
 
   const handleCopy = async () => {
@@ -53,6 +63,19 @@ export default function EmotionWheelSheet({
       setCopiedMsg("Could not copy here");
     }
   };
+
+  const openSource = () => {
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      window.open(ISU_WHEEL_SOURCE.url, "_blank", "noopener,noreferrer");
+    } else {
+      Linking.openURL(ISU_WHEEL_SOURCE.url).catch(() => {});
+    }
+  };
+
+  const nameA = personNames?.a || "Partner A";
+  const nameB = personNames?.b || "Partner B";
+  const activeName = (pickingForManual ? (targetSide === "b" ? nameB : nameA) : (side === "b" ? nameB : nameA));
+  const useSide = pickingForManual ? (targetSide === "b" ? "b" : "a") : side;
 
   const footer = (
     <View>
@@ -96,10 +119,46 @@ export default function EmotionWheelSheet({
           </View>
         ) : (
           <Text style={{ fontFamily: SANS, fontSize: 13, color: C.soft }}>
-            Tap any slice or feeling chip to select one or more emotions.
+            Tap any family slice to zoom in, then pick one or more emotions.
           </Text>
         )}
       </View>
+
+      {/* Standalone person switcher so Quick Log pre-populates the right person */}
+      {!pickingForManual ? (
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+          <Text style={{ fontFamily: MONO, fontSize: 10, color: C.soft, letterSpacing: 1, marginRight: 2 }}>
+            FOR
+          </Text>
+          {[
+            { k: "a", label: nameA, color: C.steep },
+            { k: "b", label: nameB, color: C.T },
+          ].map((opt) => {
+            const on = side === opt.k;
+            return (
+              <Pressable
+                key={opt.k}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => setSide(opt.k)}
+                style={{
+                  minHeight: 34,
+                  paddingHorizontal: 12,
+                  borderRadius: 999,
+                  backgroundColor: on ? opt.color : C.surface,
+                  borderWidth: 1,
+                  borderColor: on ? opt.color : C.line,
+                  justifyContent: "center",
+                }}
+              >
+                <Text style={{ fontFamily: SANS, fontSize: 13, fontWeight: "600", color: on ? "#FFFFFF" : C.ink }}>
+                  {opt.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
 
       {copiedMsg ? (
         <Text style={{ fontFamily: MONO, fontSize: 11, color: C.ink, marginBottom: 8 }}>
@@ -110,25 +169,25 @@ export default function EmotionWheelSheet({
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => onUseEmotions?.(selected)}
+          onPress={() => onUseEmotions?.(selected, useSide)}
           style={({ pressed }) => ({
             flex: 1,
             minHeight: 46,
             borderRadius: 12,
-            backgroundColor: C.steep,
+            backgroundColor: useSide === "b" ? C.T : C.steep,
             alignItems: "center",
             justifyContent: "center",
             paddingHorizontal: 14,
             opacity: pressed ? 0.78 : 1,
           })}
         >
-          <Text style={{ fontFamily: SANS, fontSize: 15, fontWeight: "600", color: "#FFFFFF" }}>
+          <Text style={{ fontFamily: SANS, fontSize: 14.5, fontWeight: "600", color: "#FFFFFF" }}>
             {pickingForManual
               ? selected.length
-                ? `Use ${selected.length} emotion${selected.length === 1 ? "" : "s"}`
-                : "Back to log"
+                ? `Use for ${activeName} (${selected.length})`
+                : `Back to log`
               : selected.length
-              ? "Use in a quick log"
+              ? `Add to ${activeName}'s log`
               : "Log off-phone"}
           </Text>
         </Pressable>
@@ -180,13 +239,13 @@ export default function EmotionWheelSheet({
   return (
     <ExplorerSheet
       visible={visible}
-      eyebrow="E · Emotions"
+      eyebrow={pickingForManual ? `E · Emotions · For ${activeName}` : "E · Emotions"}
       eyebrowColor={C.E}
-      title="Emotion wheel"
-      subtitle="Sometimes it's easier to pick an emotion from a chart. Tap a family to zoom in and see what sits underneath."
+      title={pickingForManual ? `Picking emotions for ${activeName}` : "Emotion wheel"}
+      subtitle="Sometimes it's easier to pick an emotion from a chart. Tap a core family to zoom in and explore all three rings."
       onClose={onClose}
       footer={footer}
-      maxWidth={540}
+      maxWidth={560}
     >
       <EmotionWheel
         selected={selected}
@@ -196,6 +255,28 @@ export default function EmotionWheelSheet({
         lastWord={lastWord}
         onLastWord={setLastWord}
       />
+
+      {/* Quiet source credit strictly matching the handout */}
+      <View
+        style={{
+          marginTop: 14,
+          paddingTop: 10,
+          borderTopWidth: 1,
+          borderTopColor: C.line,
+        }}
+      >
+        <Text style={{ fontFamily: SANS, fontSize: 12, lineHeight: 17, color: C.soft }}>
+          Referenced from the{" "}
+          <Text
+            accessibilityRole="link"
+            onPress={openSource}
+            style={{ color: C.ink, fontWeight: "600", textDecorationLine: "underline" }}
+          >
+            {ISU_WHEEL_SOURCE.organization} — {ISU_WHEEL_SOURCE.title}
+          </Text>{" "}
+          ({ISU_WHEEL_SOURCE.handoutNote}).
+        </Text>
+      </View>
     </ExplorerSheet>
   );
 }

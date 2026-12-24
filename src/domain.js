@@ -454,11 +454,15 @@ export function parseLocalDateYMD(ymd, referenceTs = Date.now()) {
  */
 export function sessionFeelings(s) {
   if (!s) return [];
-  const fromTurns = (Array.isArray(s.turns) ? s.turns : []).flatMap((t) =>
-    Array.isArray(t?.feelings) ? t.feelings : []
-  );
+  // When turns carry emotions, count ONLY from turns so mirrored top-level
+  // manual feelings never double-count in Patterns or Home summaries.
+  const fromTurns = (Array.isArray(s.turns) ? s.turns : [])
+    .flatMap((t) => (Array.isArray(t?.feelings) ? t.feelings : []))
+    .filter((f) => typeof f === "string" && f.trim())
+    .map((f) => f.trim());
+  if (fromTurns.length > 0) return fromTurns;
   const fromManual = Array.isArray(s.feelings) ? s.feelings : [];
-  return [...fromTurns, ...fromManual]
+  return fromManual
     .filter((f) => typeof f === "string" && f.trim())
     .map((f) => f.trim());
 }
@@ -472,21 +476,66 @@ export function buildManualSession(input = {}, pair = null, now = Date.now()) {
   const parsed = parseLocalDateYMD(dateStr, now);
   if (!parsed.ok) return { ok: false, error: parsed.error };
 
+  const cleanList = (arr) =>
+    Array.from(
+      new Set(
+        (Array.isArray(arr) ? arr : [])
+          .filter((f) => typeof f === "string" && f.trim())
+          .map((f) => f.trim())
+      )
+    );
+
   const topicRaw = typeof input.topic === "string" ? input.topic.trim() : "";
   const topic = topicRaw || "Off-phone TEA Time";
   const note = typeof input.note === "string" ? input.note.trim() : "";
-  const rawFeelings = Array.isArray(input.feelings) ? input.feelings : [];
-  const feelings = Array.from(
-    new Set(rawFeelings.filter((f) => typeof f === "string" && f.trim()).map((f) => f.trim()))
-  );
+
+  const thoughtsA = typeof input.thoughtsA === "string" ? input.thoughtsA.trim() : "";
+  const thoughtsB = typeof input.thoughtsB === "string" ? input.thoughtsB.trim() : "";
+  const feelingsA = cleanList(input.feelingsA);
+  const feelingsB = cleanList(input.feelingsB);
+  const actionA = typeof input.actionA === "string" ? input.actionA.trim() : "";
+  const actionB = typeof input.actionB === "string" ? input.actionB.trim() : "";
+  const legacyFeelings = cleanList(input.feelings);
+
+  const hasPerPerson = !!(thoughtsA || thoughtsB || feelingsA.length || feelingsB.length || actionA || actionB);
+  const turns = [];
+  if (thoughtsA || feelingsA.length || actionA) {
+    turns.push({
+      who: "a",
+      thoughts: thoughtsA,
+      feelings: feelingsA,
+      ask: actionA,
+      offer: "",
+      mirror: "",
+      withYou: "",
+      landed: null,
+    });
+  }
+  if (thoughtsB || feelingsB.length || actionB) {
+    turns.push({
+      who: "b",
+      thoughts: thoughtsB,
+      feelings: feelingsB,
+      ask: actionB,
+      offer: "",
+      mirror: "",
+      withYou: "",
+      landed: null,
+    });
+  }
+
+  // Keep deduplicated union on top-level feelings for backward compatibility
+  // with legacy readers while sessionFeelings() counts turns only when present.
+  const feelings = hasPerPerson
+    ? cleanList([...feelingsA, ...feelingsB, ...legacyFeelings])
+    : legacyFeelings;
+
   const rawMin = input.minutes;
   const minutes =
     typeof rawMin === "number" && Number.isFinite(rawMin) && rawMin > 0
       ? Math.round(rawMin)
       : 0;
 
-  const actionA = typeof input.actionA === "string" ? input.actionA.trim() : "";
-  const actionB = typeof input.actionB === "string" ? input.actionB.trim() : "";
   const vows = [];
   if (actionA) {
     vows.push({
@@ -519,7 +568,7 @@ export function buildManualSession(input = {}, pair = null, now = Date.now()) {
     manual: true,
     authorSide: null,
     names: { a: pair?.names?.a || "", b: pair?.names?.b || "" },
-    turns: [],
+    turns,
     feelings,
     note,
     close: { vowA: actionA, vowB: actionB, thanksA: "", thanksB: "" },

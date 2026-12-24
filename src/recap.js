@@ -158,11 +158,12 @@ function sessionTextFromData(d) {
   });
 
   if (d.manual) {
+    const hasTurns = Array.isArray(d.turns) && d.turns.length > 0;
     if (d.minutes > 0) {
       L.push("Duration: " + d.minutes + " min");
       L.push("");
     }
-    if (Array.isArray(d.feelings) && d.feelings.length) {
+    if (!hasTurns && Array.isArray(d.feelings) && d.feelings.length) {
       L.push("Emotions: " + d.feelings.join(", "));
       L.push("");
     }
@@ -170,7 +171,7 @@ function sessionTextFromData(d) {
       L.push("Takeaway: " + d.note);
       L.push("");
     }
-    if (!d.minutes && (!d.feelings || !d.feelings.length) && !d.note && (!d.vows || !d.vows.length)) {
+    if (!hasTurns && !d.minutes && (!d.feelings || !d.feelings.length) && !d.note && (!d.vows || !d.vows.length)) {
       L.push("Logged off the phone.");
       L.push("");
     }

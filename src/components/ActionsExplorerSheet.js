@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from "react";
-import { View, Text, Pressable } from "react-native";
+import { View, Text, Pressable, Linking, Platform } from "react-native";
 import { C, MONO, SANS } from "../theme";
-import { actionIdeasFor } from "../content";
+import { LOVE_LANGUAGES_SOURCE, actionIdeasFor } from "../content";
 import { kindById } from "../relationships";
 import { shareText } from "../platform/share";
 import ExplorerSheet from "./ExplorerSheet";
 
 /**
- * A — Actions explorer inspired by the five love languages.
+ * A — Actions explorer inspired by the Five Love Languages.
  * Adapts wording warmly for partner, family, friend, and co-parent relationships.
  */
 export default function ActionsExplorerSheet({
@@ -47,6 +47,14 @@ export default function ActionsExplorerSheet({
     }
   };
 
+  const openSource = () => {
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      window.open(LOVE_LANGUAGES_SOURCE.url, "_blank", "noopener,noreferrer");
+    } else {
+      Linking.openURL(LOVE_LANGUAGES_SOURCE.url).catch(() => {});
+    }
+  };
+
   const kindLabel = kindById(kind).label;
 
   return (
@@ -55,7 +63,7 @@ export default function ActionsExplorerSheet({
       eyebrow={`A · Actions · ${kindLabel}`}
       eyebrowColor={C.A}
       title="Action ideas"
-      subtitle="Inspired by the five love languages — pick one small, specific action that would actually land well this week."
+      subtitle="Inspired by the Five Love Languages — pick one small, specific action that would actually land well this week."
       onClose={onClose}
     >
       {/* ask + offer framing note */}
@@ -65,16 +73,20 @@ export default function ActionsExplorerSheet({
           borderWidth: 1,
           borderColor: C.line,
           borderRadius: 12,
-          paddingVertical: 10,
-          paddingHorizontal: 13,
+          paddingVertical: 11,
+          paddingHorizontal: 14,
           marginBottom: 12,
+          gap: 6,
         }}
       >
-        <Text style={{ fontFamily: SANS, fontSize: 13.5, lineHeight: 19, color: C.ink }}>
-          In the Actions step, name{" "}
-          <Text style={{ fontWeight: "700" }}>one action you're asking for</Text> and{" "}
-          <Text style={{ fontWeight: "700" }}>one small action you'll offer</Text>. Smaller and
-          specific beats vague promises every time.
+        <Text style={{ fontFamily: MONO, fontSize: 10, fontWeight: "700", letterSpacing: 1.2, color: C.warn }}>
+          HOW TO USE THIS STEP
+        </Text>
+        <Text style={{ fontFamily: SANS, fontSize: 13.5, lineHeight: 19.5, color: C.ink }}>
+          • <Text style={{ fontWeight: "700" }}>Ask for or offer one Action</Text> — smaller and specific beats vague promises every time.
+        </Text>
+        <Text style={{ fontFamily: SANS, fontSize: 13.5, lineHeight: 19.5, color: C.ink }}>
+          • Share <Text style={{ fontWeight: "700" }}>One thing you would like to see change in your relationship this week</Text>.
         </Text>
       </View>
 
@@ -237,6 +249,38 @@ export default function ActionsExplorerSheet({
           </View>
         );
       })}
+
+      {/* Source & Credit for the Five Love Languages */}
+      <View
+        style={{
+          marginTop: 4,
+          marginBottom: 4,
+          backgroundColor: C.porcelain,
+          borderWidth: 1,
+          borderColor: C.line,
+          borderRadius: 12,
+          paddingVertical: 11,
+          paddingHorizontal: 13,
+        }}
+      >
+        <Text style={{ fontFamily: MONO, fontSize: 10, fontWeight: "700", letterSpacing: 1.2, color: C.soft, marginBottom: 4 }}>
+          SOURCE & CREDIT
+        </Text>
+        <Text style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 18, color: C.soft }}>
+          Inspired by the <Text style={{ fontWeight: "600", color: C.ink }}>Five Love Languages</Text> concept
+          introduced by {LOVE_LANGUAGES_SOURCE.author} in{" "}
+          <Text style={{ fontStyle: "italic", color: C.ink }}>{LOVE_LANGUAGES_SOURCE.book}</Text>{" "}
+          ({LOVE_LANGUAGES_SOURCE.publisher}, {LOVE_LANGUAGES_SOURCE.year}).{" "}
+          {LOVE_LANGUAGES_SOURCE.disclaimer}{" "}
+          <Text
+            accessibilityRole="link"
+            onPress={openSource}
+            style={{ color: C.ink, fontWeight: "600", textDecorationLine: "underline" }}
+          >
+            5lovelanguages.com →
+          </Text>
+        </Text>
+      </View>
     </ExplorerSheet>
   );
 }
